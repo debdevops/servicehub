@@ -1,6 +1,6 @@
 # ServiceHub Changelog
 
-## [Unreleased]
+## [5.0.0] — 2026-12-02
 
 ### Added
 
@@ -41,7 +41,6 @@
 - **New [user guide](docs/USER-GUIDE.md)** for someone who has never used ServiceHub or a message queue: the problem in plain words, the map of the app, a fifteen-minute first run, "I want to…", a glossary.
 - **The Azure, AWS and Google Cloud guides are re-shot for 5.0.0** (about 22 annotated pictures each, from the real app on real dev clouds, one cloud at a time; a Google project id and any account id are replaced in the page text before each shot). Part 1 (the cloud's own console) is unchanged. The same guides are in the app under Help, and the note that said the pictures were from 4.2.0 is gone.
 
-## [5.0.0] — 2026-11-12
 
 **The layout changed.** 4.2.0 had a Simple surface (Home with tabs, panels and modals) and four read-only Advanced pages. 5.0.0 has one layout: a left menu with Home,
 Connections, the PaaS components you have ticked, and the Operational Tools; the cloud you are looking at is in the address (`/azure`, `/aws`, `/gcp`, `/all/…`).
