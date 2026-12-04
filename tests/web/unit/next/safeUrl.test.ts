@@ -10,4 +10,9 @@ describe('httpsUrl: a link the server sent is only drawn when it is plain https'
     'refuses %s', value => {
       expect(httpsUrl(value)).toBeNull()
     })
+
+  it.each(['https://user:secret@example.com/', 'https://user@example.com/', 'https://:secret@example.com/'])(
+    'refuses %s: a user name or password in a link is shown and sent on click (PR #208 review)', value => {
+      expect(httpsUrl(value)).toBeNull()
+    })
 })

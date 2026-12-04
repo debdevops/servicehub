@@ -80,7 +80,7 @@ public sealed class ComponentOverviewServiceTests : IAsyncLifetime
     {
         var pending = new Mock<IPendingWorkService>();
         pending.Setup(p => p.ListAsync(It.IsAny<PendingWorkScope>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new PendingWorkPage(items, items.Length, [], 0));
+            .ReturnsAsync(new PendingWorkPage(items, items.Length, [], 0, items.Count(i => i.Kind == "approval"), items.Count(i => i.Kind == "unresolved")));
         return pending.Object;
     }
 
@@ -109,7 +109,7 @@ public sealed class ComponentOverviewServiceTests : IAsyncLifetime
             .ReturnsAsync((PendingWorkScope _, int limit, CancellationToken _) =>
             {
                 var all = Enumerable.Range(0, 600).Select(_ => Item("approval", ns, "orders")).ToList();
-                return new PendingWorkPage([.. all.Take(limit)], all.Count, [], 0);
+                return new PendingWorkPage([.. all.Take(limit)], all.Count, [], 0, all.Count, 0);
             });
         var service = await ServiceAsync(new()
         {

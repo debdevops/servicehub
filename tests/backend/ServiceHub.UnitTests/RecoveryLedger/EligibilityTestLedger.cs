@@ -62,9 +62,9 @@ internal sealed class EligibilityTestLedger : IRecoveryLedger
 
     public Task<Result<AutonomyGrant>> RecordAutonomyGrantTransitionAsync(
         string ownerId, string signatureHash, RecoveryOperationKind actionKind, AutonomyLevel previousLevel,
-        AutonomyLevel newLevel, string reason, string? evidenceJson, CancellationToken cancellationToken = default)
+        AutonomyLevel newLevel, string reason, string? evidenceJson, string? preconditionsHash = null, CancellationToken cancellationToken = default)
     {
-        var grant = new AutonomyGrant { OwnerId = ownerId, SignatureHash = signatureHash, ActionKind = actionKind, CurrentLevel = newLevel, UpdatedAtUtc = DateTimeOffset.UtcNow };
+        var grant = new AutonomyGrant { OwnerId = ownerId, SignatureHash = signatureHash, ActionKind = actionKind, CurrentLevel = newLevel, UpdatedAtUtc = DateTimeOffset.UtcNow, PreconditionsHash = newLevel > previousLevel ? preconditionsHash : null };
         _grants[(ownerId, signatureHash, actionKind)] = grant;
         return Task.FromResult(Result<AutonomyGrant>.Success(grant));
     }

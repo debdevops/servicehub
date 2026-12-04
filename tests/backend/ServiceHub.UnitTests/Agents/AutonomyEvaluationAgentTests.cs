@@ -360,6 +360,27 @@ public sealed class AutonomyEvaluationAgentTests : IDisposable
     }
 
     [Fact]
+    public async Task A_promotion_and_the_settings_it_was_earned_under_are_one_save()
+    {
+        // PR #208 review: the fingerprint was written after the promotion was saved; a crash in between left a promoted grant with no
+        // fingerprint, which a settings change never demotes. The transition itself now carries it.
+        (await _recoveryLedger.RecordAutonomyGrantTransitionAsync(
+            OwnerA, "sig-atomic", RecoveryOperationKind.Replay, AutonomyLevel.Approve, AutonomyLevel.Standing, "earned", null, "fp-1")).IsSuccess.Should().BeTrue();
+        (await _dbContext.AutonomyGrants.AsNoTracking().SingleAsync(g => g.SignatureHash == "sig-atomic")).PreconditionsHash.Should().Be("fp-1");
+
+        (await _recoveryLedger.RecordAutonomyGrantTransitionAsync(
+            OwnerA, "sig-atomic", RecoveryOperationKind.Replay, AutonomyLevel.Standing, AutonomyLevel.Unattended, "earned more", null, "fp-2")).IsSuccess.Should().BeTrue();
+        (await _recoveryLedger.RecordAutonomyGrantTransitionAsync(
+            OwnerA, "sig-atomic", RecoveryOperationKind.Replay, AutonomyLevel.Unattended, AutonomyLevel.Standing, "slipped", null)).IsSuccess.Should().BeTrue();
+        (await _dbContext.AutonomyGrants.AsNoTracking().SingleAsync(g => g.SignatureHash == "sig-atomic")).PreconditionsHash
+            .Should().Be("fp-2", "still above approval: it keeps what it was earned under");
+
+        (await _recoveryLedger.RecordAutonomyGrantTransitionAsync(
+            OwnerA, "sig-atomic", RecoveryOperationKind.Replay, AutonomyLevel.Standing, AutonomyLevel.Approve, "back to approval", null)).IsSuccess.Should().BeTrue();
+        (await _dbContext.AutonomyGrants.AsNoTracking().SingleAsync(g => g.SignatureHash == "sig-atomic")).PreconditionsHash.Should().BeNull();
+    }
+
+    [Fact]
     public async Task SweepOwnerAsync_SettingsChangedSinceItWasEarned_GoesBackToApprovalWithAReasonInTheLedger()
     {
         await SeedRecoveredEntriesAsync(OwnerA, "sig-changed", count: 10, "body");
@@ -497,11 +518,11 @@ public sealed class AutonomyEvaluationAgentTests : IDisposable
             .ReturnsAsync(CloudProviderType.Azure);
         ledgerMock.Setup(l => l.RecordAutonomyGrantTransitionAsync(
                 OwnerA, "sig-racing", RecoveryOperationKind.Replay, AutonomyLevel.Approve, AutonomyLevel.Standing,
-                It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+                It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(new DbUpdateConcurrencyException("lost the concurrency race"));
         ledgerMock.Setup(l => l.RecordAutonomyGrantTransitionAsync(
                 OwnerA, "sig-fine", RecoveryOperationKind.Replay, AutonomyLevel.Approve, AutonomyLevel.Standing,
-                It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+                It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result<AutonomyGrant>.Success(new AutonomyGrant
             {
                 OwnerId = OwnerA,
@@ -528,7 +549,7 @@ public sealed class AutonomyEvaluationAgentTests : IDisposable
 
         ledgerMock.Verify(l => l.RecordAutonomyGrantTransitionAsync(
             OwnerA, "sig-fine", RecoveryOperationKind.Replay, AutonomyLevel.Approve, AutonomyLevel.Standing,
-            It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Once,
+            It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Once,
             "the signature after the one that lost its race must still be evaluated");
     }
 

@@ -136,7 +136,7 @@ public sealed class AutonomyEvaluationAgent : IAgent
                     var demoted = await recoveryLedger.RecordAutonomyGrantTransitionAsync(
                         ownerId, signatureHash, RecoveryOperationKind.Replay, prodGrant.CurrentLevel, AutonomyLevel.Approve,
                         "Production ceiling (ADR-0010): no autonomy above L3 in Prod, under any configuration.",
-                        evidenceJson: null, cancellationToken).ConfigureAwait(false);
+                        evidenceJson: null, cancellationToken: cancellationToken).ConfigureAwait(false);
                     if (demoted.IsSuccess)
                     {
                         totals.Demoted++;
@@ -155,10 +155,10 @@ public sealed class AutonomyEvaluationAgent : IAgent
                 var changed = await recoveryLedger.RecordAutonomyGrantTransitionAsync(
                     ownerId, signatureHash, RecoveryOperationKind.Replay, earnedGrant.CurrentLevel, AutonomyLevel.Approve,
                     $"Demoted {earnedGrant.CurrentLevel}→{AutonomyLevel.Approve}: the connection's settings changed since this was earned (cloud, environment or whether it may send), so it goes back to approval.",
-                    evidenceJson: null, cancellationToken).ConfigureAwait(false);
+                    evidenceJson: null, cancellationToken: cancellationToken).ConfigureAwait(false);
                 if (changed.IsSuccess)
                 {
-                    await recoveryLedger.SetAutonomyGrantPreconditionsAsync(ownerId, signatureHash, RecoveryOperationKind.Replay, null, cancellationToken).ConfigureAwait(false);
+                    // Back at approval: the ledger cleared the fingerprint in the same save.
                     totals.Demoted++;
                     metrics?.RecordAutonomyTransition("demotion", earnedGrant.CurrentLevel.ToString(), AutonomyLevel.Approve.ToString());
                 }
@@ -188,23 +188,20 @@ public sealed class AutonomyEvaluationAgent : IAgent
 
             try
             {
+                var isPromotion = transition.Value.NewLevel > currentLevel;
+
+                // A promotion remembers what held when it was earned, in the same save as the level: saved afterwards, a crash in
+                // between left the grant promoted with no fingerprint, and that is never demoted by a settings change (PR #208 review).
+                var fingerprint = isPromotion
+                    ? await CurrentPreconditionsAsync(services, recoveryLedger, ownerId, signatureHash, cancellationToken).ConfigureAwait(false)
+                    : null;
                 var written = await recoveryLedger.RecordAutonomyGrantTransitionAsync(
                     ownerId, signatureHash, RecoveryOperationKind.Replay, currentLevel, transition.Value.NewLevel, transition.Value.Reason,
-                    BuildEvidenceJson(evidence), cancellationToken).ConfigureAwait(false);
+                    BuildEvidenceJson(evidence), fingerprint, cancellationToken).ConfigureAwait(false);
                 if (written.IsFailure)
                 {
                     _logger.LogWarning("Autonomy grant transition refused for signature {SignatureHash}: {Error}", signatureHash, written.Error.Message);
                     continue;
-                }
-
-                var isPromotion = transition.Value.NewLevel > currentLevel;
-                if (isPromotion)
-                {
-                    // Remember what held when it was earned. Not saved (null) means it is never demoted by a settings change.
-                    await recoveryLedger.SetAutonomyGrantPreconditionsAsync(
-                        ownerId, signatureHash, RecoveryOperationKind.Replay,
-                        await CurrentPreconditionsAsync(services, recoveryLedger, ownerId, signatureHash, cancellationToken).ConfigureAwait(false),
-                        cancellationToken).ConfigureAwait(false);
                 }
 
                 if (isPromotion) totals.Promoted++;

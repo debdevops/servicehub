@@ -151,11 +151,14 @@ public interface IRecoveryLedger
     /// <summary>
     /// Moves a grant from <paramref name="previousLevel"/> to <paramref name="newLevel"/> and, in the same save,
     /// appends a hash-chained promoted/demoted event. A Conflict when another writer already moved it.
+    /// <paramref name="preconditionsHash"/> is the fingerprint of the settings a promotion was earned under (plan G2), stored in the same
+    /// save: written separately, a crash between the two left a promoted grant with no fingerprint, which is never demoted by a settings
+    /// change. A demotion to approval or below clears it; a demotion that stays above approval keeps the one it was earned under.
     /// </summary>
     Task<Result<AutonomyGrant>> RecordAutonomyGrantTransitionAsync(
         string ownerId, string signatureHash, Enums.RecoveryOperationKind actionKind,
         Enums.AutonomyLevel previousLevel, Enums.AutonomyLevel newLevel, string reason, string? evidenceJson,
-        CancellationToken cancellationToken = default);
+        string? preconditionsHash = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Stores, or clears with <see langword="null"/>, the fingerprint of the settings a grant was earned under (plan G2). Not a

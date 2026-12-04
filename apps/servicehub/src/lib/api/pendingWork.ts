@@ -34,6 +34,10 @@ export interface PendingWorkPage {
   readonly total: number
   readonly byProvider: readonly { readonly provider: CloudProvider; readonly count: number }[]
   readonly agents: number
+  /** Every approval waiting, not only those on this page (the list is capped at 500). Absent from servers before 5.0.0. */
+  readonly approvals?: number
+  /** Every hand-off waiting, likewise. */
+  readonly handOffs?: number
 }
 
 export interface PendingWorkScope {

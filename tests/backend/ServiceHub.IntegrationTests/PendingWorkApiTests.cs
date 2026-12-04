@@ -135,6 +135,8 @@ public sealed class PendingWorkApiTests
         var items = page.GetProperty("items").EnumerateArray().ToList();
         page.GetProperty("total").GetInt32().Should().Be(505 + items.Count(i => i.GetProperty("kind").GetString() != "approval"));
         items.Count.Should().Be(500);
+        page.GetProperty("approvals").GetInt32().Should().Be(505, "every approval is counted, including the ones past the cap (PR #208 review)");
+        page.GetProperty("handOffs").GetInt32().Should().Be(items.Count(i => i.GetProperty("kind").GetString() == "unresolved"));
         (await Json(await host.Client.GetAsync("/api/v1/pending-work?limit=100000"))).GetProperty("items").GetArrayLength()
             .Should().Be(500, "one response never carries more than 500");
         using (var counting = host.Services.CreateScope())

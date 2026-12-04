@@ -56,5 +56,10 @@ public sealed record PendingWorkItem(
 /// <summary>A count per cloud — "2 waiting, both on AWS".</summary>
 public sealed record PendingWorkProviderCount(string Provider, int Count);
 
-/// <summary>The list, its full count, and the count per cloud (agent items have no cloud and are counted apart).</summary>
-public sealed record PendingWorkPage(IReadOnlyList<PendingWorkItem> Items, int Total, IReadOnlyList<PendingWorkProviderCount> ByProvider, int Agents);
+/// <summary>
+/// The list, its full count, and the count per cloud (agent items have no cloud and are counted apart). <paramref name="Approvals"/> and
+/// <paramref name="HandOffs"/> count every item of that kind, not only those in <paramref name="Items"/>: a page cut at its cap cannot say
+/// which kinds were cut, so a screen never infers them (PR #208 review).
+/// </summary>
+public sealed record PendingWorkPage(
+    IReadOnlyList<PendingWorkItem> Items, int Total, IReadOnlyList<PendingWorkProviderCount> ByProvider, int Agents, int Approvals, int HandOffs);

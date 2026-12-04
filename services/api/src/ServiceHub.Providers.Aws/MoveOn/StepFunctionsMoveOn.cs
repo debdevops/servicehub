@@ -17,6 +17,11 @@ namespace ServiceHub.Providers.Aws.MoveOn;
 /// <remarks>
 /// Needs <c>states:RedriveExecution</c>, which the read access this component documents does not include; a connection without it is told so
 /// and ServiceHub never grants it. Nothing here is reachable except through the gated redrive service.
+/// <para>
+/// A run id is text from the caller, and an execution ARN names its account. Before the redrive, the run's state machine must be one this
+/// connection's own credential lists (<c>ListStateMachines</c> answers only for the caller's account and region), so a credential that can
+/// reach another account never redrives a run there (PR #208 review).
+/// </para>
 /// </remarks>
 public sealed class StepFunctionsMoveOn : IComponentMoveOn
 {
@@ -63,6 +68,12 @@ public sealed class StepFunctionsMoveOn : IComponentMoveOn
             return Result.Failure<MoveOnAcceptance>(Error.Validation("AWS.StepFunctions.InvalidItem", "That is not a Step Functions execution in this connection's account and region."));
         }
 
+        var mine = await ListsAsOwnAsync(ns, PlaceOf(itemId), ct).ConfigureAwait(false);
+        if (mine.IsFailure)
+        {
+            return Result.Failure<MoveOnAcceptance>(mine.Error);
+        }
+
         try
         {
             var answer = await _clients.GetStepFunctionsClient(ns)
@@ -78,6 +89,48 @@ public sealed class StepFunctionsMoveOn : IComponentMoveOn
         catch (Exception ex)
         {
             return Result.Failure<MoveOnAcceptance>(Fail(ex));
+        }
+#pragma warning restore CA1031
+    }
+
+    // The most state machines read to find this run's (10 pages of 100). A connection with more is refused rather than guessed about.
+    private const int MaxOwnershipPages = 10;
+
+    // Whether the run's state machine is one this credential lists as its own. Every failure here happens before any change, so each is
+    // an error the redrive service records as "nothing was changed".
+    private async Task<Result> ListsAsOwnAsync(Namespace ns, string machineArn, CancellationToken ct)
+    {
+        try
+        {
+            var client = _clients.GetStepFunctionsClient(ns);
+            string? next = null;
+            for (var page = 0; page < MaxOwnershipPages; page++)
+            {
+                var response = await client.ListStateMachinesAsync(new ListStateMachinesRequest { MaxResults = 100, NextToken = next }, ct).ConfigureAwait(false);
+                if ((response.StateMachines ?? []).Any(m => string.Equals(m.StateMachineArn, machineArn, StringComparison.Ordinal)))
+                {
+                    return Result.Success();
+                }
+
+                next = response.NextToken;
+                if (string.IsNullOrEmpty(next))
+                {
+                    return Result.Failure(Error.Validation("AWS.StepFunctions.NotThisAccount", "That run's state machine is not in this connection's account and region, so nothing was changed."));
+                }
+            }
+
+            return Result.Failure(Error.BusinessRule("AWS.StepFunctions.OwnershipUnchecked", "This connection lists too many state machines for ServiceHub to confirm the run is its own, so nothing was changed."));
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+#pragma warning disable CA1031 // Not confirmed is a refusal before any change, never an exception.
+        catch (Exception ex)
+        {
+            return Result.Failure(ex is AmazonStepFunctionsException { ErrorCode: "AccessDeniedException" or "AccessDenied" or "UnrecognizedClientException" }
+                ? Error.Forbidden("AWS.StepFunctions.ListNotAllowed", "This connection's credential may not list state machines (it needs states:ListStateMachines), so ServiceHub cannot confirm the run is its own. Nothing was changed.")
+                : Error.BusinessRule("AWS.StepFunctions.OwnershipUnchecked", "ServiceHub could not confirm the run is in this connection's account, so nothing was changed: " + LogRedactor.SanitiseForLog(LogRedactor.Redact(ex.Message))));
         }
 #pragma warning restore CA1031
     }

@@ -21,12 +21,20 @@ public sealed class StepFunctionsMoveOnTests
         "sqs.us-east-1.amazonaws.com", "AKIAIOSFODNN7EXAMPLE:wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
         provider: CloudProviderType.Aws, awsRegion: "us-east-1").Value;
 
+    private const string Machine = "arn:aws:states:us-east-1:123456789012:stateMachine:orders";
+
     public StepFunctionsMoveOnTests()
     {
         var factory = new Mock<IAwsClientFactory>();
         factory.Setup(f => f.GetStepFunctionsClient(It.IsAny<Namespace>())).Returns(_cloud.Object);
         _mover = new StepFunctionsMoveOn(factory.Object);
+        Lists(Machine);
     }
+
+    // What this connection's credential lists as its own state machines (one page).
+    private void Lists(params string[] machines) =>
+        _cloud.Setup(c => c.ListStateMachinesAsync(It.IsAny<ListStateMachinesRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ListStateMachinesResponse { StateMachines = [.. machines.Select(m => new StateMachineListItem { StateMachineArn = m })] });
 
     private void CloudAnswers(Exception? error = null)
     {
@@ -51,7 +59,8 @@ public sealed class StepFunctionsMoveOnTests
         result.IsSuccess.Should().BeTrue();
         result.Value.AcceptedAtUtc.Should().Be(new DateTimeOffset(2026, 10, 1, 0, 0, 0, TimeSpan.Zero));
         _cloud.Verify(c => c.RedriveExecutionAsync(It.Is<RedriveExecutionRequest>(r => r.ExecutionArn == Run && r.ClientToken == "token-1"), It.IsAny<CancellationToken>()), Times.Once);
-        _cloud.Invocations.Should().ContainSingle("no describe, list or start call is made: the run's input is never read");
+        _cloud.Invocations.Select(i => i.Method.Name).Should().Equal(["ListStateMachinesAsync", "RedriveExecutionAsync"],
+            "only its own state machines are listed (to prove the run is this account's); no describe or start call, so the run's input is never read");
     }
 
     [Theory]
@@ -66,6 +75,45 @@ public sealed class StepFunctionsMoveOnTests
 
         result.IsFailure.Should().BeTrue();
         _cloud.Invocations.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task A_run_in_another_account_is_refused_and_never_redriven()
+    {
+        // PR #208 review: Owns checked partition and region but not the account, so a credential with cross-account access could redrive
+        // a foreign run through this connection. The run's state machine must be one this credential lists as its own.
+        CloudAnswers();
+        const string foreign = "arn:aws:states:us-east-1:999999999999:execution:orders:run-1";
+
+        var result = await _mover.RedriveAsync(_ns, foreign, "t", default);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Type.Should().Be(ErrorType.Validation, "nothing was changed");
+        _cloud.Verify(c => c.RedriveExecutionAsync(It.IsAny<RedriveExecutionRequest>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task A_credential_that_cannot_list_its_machines_redrives_nothing()
+    {
+        CloudAnswers();
+        _cloud.Setup(c => c.ListStateMachinesAsync(It.IsAny<ListStateMachinesRequest>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new AmazonStepFunctionsException("denied") { ErrorCode = "AccessDeniedException" });
+
+        var result = await _mover.RedriveAsync(_ns, Run, "t", default);
+
+        result.Error.Type.Should().Be(ErrorType.Forbidden);
+        _cloud.Verify(c => c.RedriveExecutionAsync(It.IsAny<RedriveExecutionRequest>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Its_own_machine_on_a_later_page_is_found()
+    {
+        CloudAnswers();
+        _cloud.SetupSequence(c => c.ListStateMachinesAsync(It.IsAny<ListStateMachinesRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ListStateMachinesResponse { StateMachines = [new StateMachineListItem { StateMachineArn = "arn:aws:states:us-east-1:123456789012:stateMachine:other" }], NextToken = "p2" })
+            .ReturnsAsync(new ListStateMachinesResponse { StateMachines = [new StateMachineListItem { StateMachineArn = Machine }] });
+
+        (await _mover.RedriveAsync(_ns, Run, "t", default)).IsSuccess.Should().BeTrue();
     }
 
     [Fact]

@@ -62,7 +62,7 @@ describe('Pending approvals (unit E2)', () => {
   it('counts every waiting approval in its header when the list is capped, not the list length', async () => {
     // 2026-12-04, live on Azure: the header said 500 (the response cap) while 545 waited.
     const items = [handOff({ id: 'h1', entryId: 'h1', dlqMessageId: 42 }), ...Array.from({ length: 499 }, (_, n) => approval({ id: `a${n}`, entryId: `a${n}`, dlqMessageId: 100 + n }))]
-    vi.mocked(pendingApi.fetchPendingWork).mockResolvedValue({ ...page(items), total: 546 })
+    vi.mocked(pendingApi.fetchPendingWork).mockResolvedValue({ ...page(items), total: 546, approvals: 545, handOffs: 1 })
     open('/azure/approvals')
     expect(await screen.findByLabelText('545 waiting')).toBeInTheDocument()
     expect(screen.getByText(/Showing the first 499 of 545 waiting/)).toBeInTheDocument()

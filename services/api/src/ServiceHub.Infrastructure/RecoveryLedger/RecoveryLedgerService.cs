@@ -758,7 +758,7 @@ public sealed class RecoveryLedgerService : IRecoveryLedger
     public async Task<Result<AutonomyGrant>> RecordAutonomyGrantTransitionAsync(
         string ownerId, string signatureHash, RecoveryOperationKind actionKind,
         AutonomyLevel previousLevel, AutonomyLevel newLevel, string reason, string? evidenceJson,
-        CancellationToken cancellationToken = default)
+        string? preconditionsHash = null, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(reason))
         {
@@ -794,6 +794,16 @@ public sealed class RecoveryLedgerService : IRecoveryLedger
 
             grant.CurrentLevel = newLevel;
             grant.UpdatedAtUtc = now;
+        }
+
+        // In the same save as the level (see the interface): a promotion carries what it was earned under; back at approval there is nothing to keep.
+        if (newLevel > previousLevel)
+        {
+            grant.PreconditionsHash = preconditionsHash;
+        }
+        else if (newLevel <= AutonomyLevel.Approve)
+        {
+            grant.PreconditionsHash = null;
         }
 
         var actor = Identity.ActorIdentityResolver.ResolveSystemActor("AutonomyEvaluationAgent");

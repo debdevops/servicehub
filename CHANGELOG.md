@@ -105,7 +105,8 @@ Until this release it was served under `/next`; it is now the app.
 - **Counts of what is waiting stopped at a page.** With 545 replays waiting on Azure and 233 on Google, the Azure menu badges, Home tiles and a connection's
   "Needs you" said 267: they were summed from one 500-item list shared by every cloud. They now count every waiting item. The Pending approvals header and the Needs
   your attention tiles said 500 (the list's cap) and now say the real number, with a line saying the list below holds the first 500. `GET /pending-work` still returns
-  at most 500 items per response; `total` and `byProvider` always counted everything.
+  at most 500 items per response; `total` and `byProvider` always counted everything, and new `approvals` and `handOffs` count every item of each kind, so the
+  screens never guess which kinds were cut off.
 - **Look now said "Not looked yet" right after a look.** On AWS and Google a queue whose dead-letter queue was empty kept "Not looked yet", and the "Last look" column
   and the "At your last look" line showed when the page was read, not when you looked. Both now come from the last Look now itself (from its audit record; no database change).
   A queue the look could not read at all (the cloud refused or did not answer) is named on that audit record and reads **Couldn't read**, never 0.
@@ -130,6 +131,12 @@ Until this release it was served under `/next`; it is now the app.
   every request is yours. Most changing endpoints already need an intent header or a JSON body, which a page on another site cannot send. Four took neither (pause an
   agent, cancel a bulk run, test a connection, check a component's access) and could be triggered by any page you had open. Changing requests the browser labels as
   coming from another site now get `403 cross_site_request`. Reads, ServiceHub's own page, and tools that are not web pages (curl, scripts, the MCP tool) are unaffected.
+- **A Step Functions redrive is bound to the connection's own account.** A run id names its AWS account; ServiceHub checked the region but not the account, so a
+  credential with access to another account could redrive a run there. The run's state machine must now be one the connection's credential lists as its own
+  (`states:ListStateMachines`); otherwise nothing is sent.
+- **A cloud-console link carrying a user name or password is not drawn.** Server-sent links already had to be `https:`; one like `https://user:secret@host` is now refused too.
+- **Earned autonomy and the settings it was earned under are saved together.** They were two saves; a crash between them left a promoted grant that a later settings
+  change would never take back to approval.
 - Dependency check on the release: no known-vulnerable .NET package (direct or transitive) and no advisory in the web app's production dependencies.
 
 ### Documentation

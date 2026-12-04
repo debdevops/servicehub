@@ -26,8 +26,8 @@ internal sealed class TrustTestLedger(ServiceHubDbContext db)
     public Task<AutonomyGrant?> GetAutonomyGrantAsync(string ownerId, string signatureHash, RecoveryOperationKind actionKind, CancellationToken cancellationToken = default) => Real.GetAutonomyGrantAsync(ownerId, signatureHash, actionKind, cancellationToken);
     public Task SetAutonomyGrantPreconditionsAsync(string ownerId, string signatureHash, RecoveryOperationKind actionKind, string? preconditionsHash, CancellationToken cancellationToken = default) =>
         Real.SetAutonomyGrantPreconditionsAsync(ownerId, signatureHash, actionKind, preconditionsHash, cancellationToken);
-    public Task<Result<AutonomyGrant>> RecordAutonomyGrantTransitionAsync(string ownerId, string signatureHash, RecoveryOperationKind actionKind, AutonomyLevel previousLevel, AutonomyLevel newLevel, string reason, string? evidenceJson, CancellationToken cancellationToken = default) =>
-        Real.RecordAutonomyGrantTransitionAsync(ownerId, signatureHash, actionKind, previousLevel, newLevel, reason, evidenceJson, cancellationToken);
+    public Task<Result<AutonomyGrant>> RecordAutonomyGrantTransitionAsync(string ownerId, string signatureHash, RecoveryOperationKind actionKind, AutonomyLevel previousLevel, AutonomyLevel newLevel, string reason, string? evidenceJson, string? preconditionsHash = null, CancellationToken cancellationToken = default) =>
+        Real.RecordAutonomyGrantTransitionAsync(ownerId, signatureHash, actionKind, previousLevel, newLevel, reason, evidenceJson, preconditionsHash, cancellationToken);
 
     /// <summary>An entry the gate refused before any cloud was touched: terminal, disposition Declined (4.0.0's shape).</summary>
     public async Task<Result<RecoveryLedgerEntry>> RecordDeclinedAsync(BeginRecoveryEntryRequest request, string reasonCode, string? detailJson, CancellationToken cancellationToken = default)

@@ -63,12 +63,22 @@ describe('Needs your attention (unit E1)', () => {
   it('counts every waiting item in its tiles and header when the list is capped, and says the list is the first part', async () => {
     // 2026-12-04, live on Azure: 545 waited and the tiles said 500 (the response cap).
     const items = [handOff({ id: 'h1', entryId: 'h1', dlqMessageId: 42 }), ...Array.from({ length: 499 }, (_, n) => approval({ id: `a${n}`, entryId: `a${n}`, dlqMessageId: 100 + n }))]
-    vi.mocked(pendingApi.fetchPendingWork).mockResolvedValue({ ...page(items), total: 546 })
+    vi.mocked(pendingApi.fetchPendingWork).mockResolvedValue({ ...page(items), total: 546, approvals: 545, handOffs: 1 })
     open('/azure/attention')
     const approvals = (await screen.findByText('The Agent stopped and asked')).closest('div')!.parentElement!
     expect(within(approvals).getByText('545')).toBeInTheDocument()
     expect(screen.getByLabelText('546 waiting')).toBeInTheDocument()
     expect(screen.getByText(/The list below holds the first 500 of 546 waiting/)).toBeInTheDocument()
+  })
+
+  it('never counts cut-off stopped rules or hand-offs as approvals: the server says how many of each kind wait (PR #208 review)', async () => {
+    // 600 hand-offs and 5 approvals: the 500-item page is all hand-offs. Inferring "everything cut off is an approval" said 105.
+    const items = Array.from({ length: 500 }, (_, n) => handOff({ id: `h${n}`, entryId: `h${n}`, dlqMessageId: 100 + n }))
+    vi.mocked(pendingApi.fetchPendingWork).mockResolvedValue({ ...page(items), total: 605, approvals: 5, handOffs: 600 })
+    open('/azure/attention')
+    const approvals = (await screen.findByText('The Agent stopped and asked')).closest('div')!.parentElement!
+    expect(within(approvals).getByText('5')).toBeInTheDocument()
+    expect(screen.getByLabelText('605 waiting')).toBeInTheDocument()
   })
 
   it('keeps the tab and the filters in the address, and narrows the tiles with them', async () => {

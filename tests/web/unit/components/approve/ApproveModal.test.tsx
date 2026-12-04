@@ -236,8 +236,8 @@ describe('Approve and Decline', () => {
     let declined = false
     const agentItem = { ...item('ag', 'x'), kind: 'agent' as const, id: 'agent:dlq-monitor', entryId: null }
     vi.mocked(api.fetchPendingWork).mockImplementation(async () => (declined
-      ? { items: [agentItem, item('e2', 'payments-sqs')], total: 545, byProvider: [], agents: 1 }
-      : { items: [agentItem, item('e1', 'orders-sqs'), item('e2', 'payments-sqs')], total: 546, byProvider: [], agents: 1 }))
+      ? { items: [agentItem, item('e2', 'payments-sqs')], total: 545, byProvider: [], agents: 1, approvals: 544, handOffs: 0 }
+      : { items: [agentItem, item('e1', 'orders-sqs'), item('e2', 'payments-sqs')], total: 546, byProvider: [], agents: 1, approvals: 545, handOffs: 0 }))
     vi.mocked(api.declinePending).mockImplementation(async () => { declined = true; return {} as never })
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     render(<QueryClientProvider client={client}><MemoryRouter initialEntries={['/?modal=approve&entry=e1']}><ApproveModal entry={{} as never} close={close} /></MemoryRouter></QueryClientProvider>)
