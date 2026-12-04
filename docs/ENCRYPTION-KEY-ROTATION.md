@@ -73,7 +73,7 @@ sqlite3 "<data directory>/servicehub.db" "select Name, substr(ConnectionStringEn
 # billing    | ENC[v2:kid=prod-2026-09]:…    ← under prod-2026-09
 ```
 
-To confirm the *active* key is the one you expect, compare fingerprints: **Settings → Access & security** shows the active key's fingerprint (`sha256:` plus 16 hex
+To confirm the *active* key is the one you expect, compare fingerprints: **Configuration → Access** shows the active key's fingerprint (`sha256:` plus 16 hex
 characters — one-way, never the key), and every backup's manifest records the same (`docs/BACKUP-RESTORE.md`). Compare them before restoring a backup elsewhere.
 
 **If you drop a key that a credential still needs:** ServiceHub starts and lists the cloud, but using it fails with `Key ID 'legacy-v1' not found in registry. Include the

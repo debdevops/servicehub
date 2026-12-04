@@ -1,46 +1,6 @@
 # ServiceHub Changelog
 
-## [5.0.0] — 2026-12-02
-
-### Added
-
-- **`run.ps1` and `run.cmd`: start ServiceHub from a clone on Windows with no WSL.** Same job as `run.sh` (checks the machine, downloads .NET 10 and Node.js into your user folder if missing, verifies them, builds, starts, waits). `-Check` and `-NoInstall` work too. It does not start the help button. Not yet run on a real Windows machine.
-
-### Changed
-
-- **Pictures and videos re-shot for the new Home.** The README stills, all three cloud guides (`docs/clouds/*.md` and the in-app Help) and the six walkthrough videos in `docs/media/` now show the current screens.
-- **Home, from the new design.** The four tiles are tinted (pink for "Needs your attention", green for the new **Cloud health** tile, "1 / 1 Component connected"). The PaaS components table now has Status (Connected, or "+ Added") and Permissions (Read only, Read + Send) as separate columns, and **View** with a three-dot menu that holds Deallocate. "Items that need your attention" shows the five oldest as Decision and Next action, with a "View all N" link to Needs your attention (the full table with family and owner stays there). From 1650 px wide, How ServiceHub works, Failure signatures and Evidence sit in a column on the right.
-
-### Removed
-
-- The unused 4.2.0 Help panel and its question list (it still said "open the bell"), the 4.2.0 pictures in `docs/screenshots/{azure,aws,gcp}/`, the three 4.2.0 videos and GIFs in `docs/media/`, and the scripts that recorded them. The 5.0.0 pictures, videos and scripts replace them.
-
-### Fixed
-
-- `docs/RECOVERY-EVIDENCE.md`, `BACKUP-RESTORE.md` and `ENCRYPTION-KEY-ROTATION.md` named "Advanced → Recovery Ledger", which 5.0.0 does not have; they now say Evidence ledger.
-- **Supply chain:** every GitHub Action in every workflow is pinned to a commit (Dependabot keeps them current); `npm audit` is clean (minimatch patched in dev tooling).
-- **CI:** the workflow file is now `ci.yml` (job names unchanged, so required checks still match), and a Windows job runs `run.ps1` (not yet required).
-- **Event Grid's "Cloud console" link now opens the dead-lettered event itself** (the blob's page in the Azure portal, whose Edit tab shows the event's JSON) instead of only the container. Checked live in the portal; the earlier container-only link was used because a blob link had not been checked.
-
-### Added
-
-- **An environment for Event Grid, Logic Apps and Storage Queues.** Before connecting Azure sign-in, the Add a component window asks which environment (Development, UAT or Production). Each environment gets its own sign-in connection (Development keeps its old name), so they stay apart in the menu, on Home and in Replay history. A sign-in connection still reads every Azure subscription the signed-in account can see; limiting an environment to its own subscription is not built (it needs a database migration).
-- **Replay all.** The Dead-letter messages tab has **Replay all N…** beside Replay selected: it opens the same preview for every message that matches the filters (at most 500 in one replay, so it says "Replay first 500…" when more match). Nothing is sent until you confirm in the preview. It had gone since 4.2.0, and Replay selected could only select every match after a reason chip was chosen. Operators and above only.
-
-### Fixed
-
-- **Replay… was out of sight.** In a message's side window the Replay and Close buttons sat below the whole body (about 1,700 px down on a real message). They now stay at the bottom of the window.
-- **The help button covered the window's buttons.** The floating help-bot button sat on top of Replay, Close and the last table column. It steps aside while a window is open.
-- **Reasons were cut in the middle of a word** ("Deserializatio / nError", "MaxDeliveryC / ountExceeded") in Needs your attention, Pending approvals and the Dead-letter messages table. The Reason column keeps room for a whole word.
-- **Old words in the replay result.** The result said to look "under Replayed" and in "the bell"; both are gone in 5.0.0. It now says Replay history (replay, bulk replay and approve results).
-
-### Documentation
-
-- **New walkthrough videos for each cloud** (`docs/media/<cloud>-short.mp4`, about two minutes: the pain and what ServiceHub gives a person who works in that cloud, then the message list, detail, a replay preview, proof afterwards and how the Agent earns autonomy; `<cloud>-full.mp4`, about six minutes: every PaaS component of that cloud and every function; plus a GIF preview), recorded on 5.0.0 with `scripts/docs-shots/videos5.mjs` and built with `build-videos5.sh`. The README block that said the videos were from 4.2.0 is replaced.
-- **README rewritten for 5.0.0:** the pain and how ServiceHub resolves it, how to start on macOS, Linux and Windows, how to check it works and run the tests, the Docker steps, and a table of the three cloud guides.
-- **New [user guide](docs/USER-GUIDE.md)** for someone who has never used ServiceHub or a message queue: the problem in plain words, the map of the app, a fifteen-minute first run, "I want to…", a glossary.
-- **The Azure, AWS and Google Cloud guides are re-shot for 5.0.0** (about 22 annotated pictures each, from the real app on real dev clouds, one cloud at a time; a Google project id and any account id are replaced in the page text before each shot). Part 1 (the cloud's own console) is unchanged. The same guides are in the app under Help, and the note that said the pictures were from 4.2.0 is gone.
-
+## [5.0.0] — 2026-12-05
 
 **The layout changed.** 4.2.0 had a Simple surface (Home with tabs, panels and modals) and four read-only Advanced pages. 5.0.0 has one layout: a left menu with Home,
 Connections, the PaaS components you have ticked, and the Operational Tools; the cloud you are looking at is in the address (`/azure`, `/aws`, `/gcp`, `/all/…`).
@@ -58,32 +18,10 @@ Until this release it was served under `/next`; it is now the app.
 - **Upgrading from 4.2.0:** keep the same data folder and encryption key. The database is migrated on first start (`0016` to `0019`: per-connection components, trust
   preconditions, the owner channel). Take a backup first (Settings → Backup in 4.2.0).
 
-### Added — reasons the cloud already wrote
+### Changed — Home and pictures
 
-- **AWS: the failure reason inside Lambda and EventBridge dead letters.** A dead letter that reached SQS from an EventBridge rule target, a Lambda dead-letter queue or a
-  Lambda on-failure destination now shows the reason AWS itself recorded (`NO_PERMISSIONS`, the function's error type and message), and failure signatures use it. The
-  shapes were captured from a real account. **SNS subscription dead letters carry no reason at all**, so they still read "No reason recorded". Replay is unchanged.
-- **Google Cloud: the delivery error on an export subscription's dead letter.** Pub/Sub adds an error text only when a BigQuery or Cloud Storage export subscription
-  dead-letters a message; that text is now the description, under the reason "Delivery error". Dead letters from pull and push subscriptions carry no error (checked on
-  a real project), so they are unchanged.
-
-### Security
-
-- **A request that changes something is refused when another website sent it through your browser.** ServiceHub does not log the browser in, so on your own machine
-  every request is yours. Most changing endpoints already need an intent header or a JSON body, which a page on another site cannot send. Four took neither (pause an
-  agent, cancel a bulk run, test a connection, check a component's access) and could be triggered by any page you had open. Changing requests the browser labels as
-  coming from another site now get `403 cross_site_request`. Reads, ServiceHub's own page, and tools that are not web pages (curl, scripts, the MCP tool) are unaffected.
-- Dependency check on the release: no known-vulnerable .NET package (direct or transitive) and no advisory in the web app's production dependencies.
-
-### Fixed
-
-- **The "selected messages" bar on a connection's Dead-letter messages tab covered the table's header row and the top of the first message**, so the first "Open" could
-  not be clicked. It sat inside the table's own scroll box and stuck 60 px down. It now sits above the table and sticks to the top of the window.
-- **Tables no longer need a sideways scroll at 1280 px and wider** (Home's component table, Needs your attention, Pending approvals, Auto Replay rules, Failure
-  signatures): narrower padding, long names wrap, and Home's side panels move below the table until the window is 1700 px wide. On a 768 px tablet the header wraps and
-  the coverage table scrolls inside its own box, so the page itself never scrolls sideways.
-- **Seven dialogs read the cloud from the wrong place in the address** once the layout moved to the root (Replay, Bulk replay, Review, Send, Search, Help, Connect,
-  Add a component); they would have opened on "all clouds" whatever cloud you were on. One function now knows where the cloud sits in an address.
+- **Pictures and videos re-shot for the new Home.** The README stills, all three cloud guides (`docs/clouds/*.md` and the in-app Help) and the six walkthrough videos in `docs/media/` now show the current screens.
+- **Home, from the new design.** The four tiles are tinted (pink for "Needs your attention", green for the new **Cloud health** tile, "1 / 1 Component connected"). The PaaS components table now has Status (Connected, or "+ Added") and Permissions (Read only, Read + Send) as separate columns, and **View** with a three-dot menu that holds Deallocate. "Items that need your attention" shows the five oldest as Decision and Next action, with a "View all N" link to Needs your attention (the full table with family and owner stays there). From 1650 px wide, How ServiceHub works, Failure signatures and Evidence sit in a column on the right.
 
 ### Added — the 5.0.0 layout
 
@@ -114,10 +52,68 @@ Until this release it was served under `/next`; it is now the app.
 - **Failure signatures** show tracing and incident information.
 - **Provider entity settings** are read per cloud (`ICloudMessagingProvider`), and DLQ scanning and the component overview were extended to use them.
 
+### Added — reasons the cloud already wrote
+
+- **AWS: the failure reason inside Lambda and EventBridge dead letters.** A dead letter that reached SQS from an EventBridge rule target, a Lambda dead-letter queue or a
+  Lambda on-failure destination now shows the reason AWS itself recorded (`NO_PERMISSIONS`, the function's error type and message), and failure signatures use it. The
+  shapes were captured from a real account. **SNS subscription dead letters carry no reason at all**, so they still read "No reason recorded". Replay is unchanged.
+- **Google Cloud: the delivery error on an export subscription's dead letter.** Pub/Sub adds an error text only when a BigQuery or Cloud Storage export subscription
+  dead-letters a message; that text is now the description, under the reason "Delivery error". Dead letters from pull and push subscriptions carry no error (checked on
+  a real project), so they are unchanged.
+
+### Added — more in 5.0.0
+
+- **`run.ps1` and `run.cmd`: start ServiceHub from a clone on Windows with no WSL.** Same job as `run.sh` (checks the machine, downloads .NET 10 and Node.js into your user folder if missing, verifies them, builds, starts, waits). `-Check` and `-NoInstall` work too. It does not start the help button. CI runs it on every change on GitHub's Windows runner (Windows PowerShell 5.1: check, start, wait until ready, stop); it has had less use on people's own Windows PCs than `run.sh` has on macOS and Linux.
+- **Azure Service Bus transfer dead-letter queue, read only.** The connection's entity table has a Transfer dead-letter column, and **Read them** lists what is there (a message whose send-via transaction failed; the reason names the intended destination). No replay: the destination can only be read from free text.
+- **Azure Service Bus deferred messages, read only.** The **Deferred messages** tab: pick a queue or subscription, press **Look now**, and the first 100 messages are peeked and the deferred ones listed. Azure keeps no deferred count, so nothing is counted in the background.
+- **Azure Storage Queues, read only (Not yet validated).** A message in a poison queue (a queue named `*-poison`) is listed with when it arrived and how often it was tried; its text is never read. Needs an Azure connection that signs in with Entra.
+- **Hide a component.** Deallocate, in the three-dot menu of Home's component table, takes a component out of ServiceHub's menu and screens without touching anything in the cloud.
+- **Help button (ServiceHub Bot), with `./run.sh` only.** Ask "how do I replay a dead letter" and it answers from ServiceHub's own help and docs, with your own live counts where that helps. It never acts (it cannot replay, approve or change anything), uses no AI model, and is not in the Docker image. `SERVICEHUB_BOT=0` turns it off; it needs Node.js 24 or later and is skipped with one line if Node is older.
+- **An environment for Event Grid, Logic Apps and Storage Queues.** Before connecting Azure sign-in, the Add a component window asks which environment (Development, UAT or Production). Each environment gets its own sign-in connection (Development keeps its old name), so they stay apart in the menu, on Home and in Replay history. A sign-in connection still reads every Azure subscription the signed-in account can see; limiting an environment to its own subscription is not built (it needs a database migration).
+- **Replay all.** The Dead-letter messages tab has **Replay all N…** beside Replay selected: it opens the same preview for every message that matches the filters (at most 500 in one replay, so it says "Replay first 500…" when more match). Nothing is sent until you confirm in the preview. It had gone since 4.2.0, and Replay selected could only select every match after a reason chip was chosen. Operators and above only.
+
+### Removed
+
+- The unused 4.2.0 Help panel and its question list (it still said "open the bell"), the 4.2.0 pictures in `docs/screenshots/{azure,aws,gcp}/`, the three 4.2.0 videos and GIFs in `docs/media/`, and the scripts that recorded them. The 5.0.0 pictures, videos and scripts replace them.
+
 ### Fixed
 
+- `docs/RECOVERY-EVIDENCE.md`, `BACKUP-RESTORE.md` and `ENCRYPTION-KEY-ROTATION.md` named "Advanced → Recovery Ledger", which 5.0.0 does not have; they now say Evidence ledger.
+- **Supply chain:** every GitHub Action in every workflow is pinned to a commit (Dependabot keeps them current); `npm audit` is clean (minimatch patched in dev tooling).
+- **CI:** the workflow file is now `ci.yml` (job names unchanged, so required checks still match), and a Windows job runs `run.ps1`; CI fails if it fails.
+- **The replay preview and bulk results now count a live dead-letter observer.** On an AWS or Google connection whose observer is switched on and confirming, the preview said "The cloud cannot prove it stayed fixed" although the result could be Verified. Preview, bulk replay and Replay history now use the same check as the verification itself.
+- **Two Auto Replay rules with the same conditions could both be created** when the two requests arrived together. The check and the insert are now one step.
+- **A component that is not ticked is no longer contacted** when its access is checked; it reports "not added" without a cloud call.
+- **Cross-site guard, older browsers:** when a browser sends only `Origin`, its scheme and port must match too (`http://localhost:3001` is another site from `http://localhost:3000`).
+- **Event Grid's "Cloud console" link now opens the dead-lettered event itself** (the blob's page in the Azure portal, whose Edit tab shows the event's JSON) instead of only the container. Checked live in the portal; the earlier container-only link was used because a blob link had not been checked.
+- **Replay… was out of sight.** In a message's side window the Replay and Close buttons sat below the whole body (about 1,700 px down on a real message). They now stay at the bottom of the window.
+- **The help button covered the window's buttons.** The floating help-bot button sat on top of Replay, Close and the last table column. It steps aside while a window is open.
+- **Reasons were cut in the middle of a word** ("Deserializatio / nError", "MaxDeliveryC / ountExceeded") in Needs your attention, Pending approvals and the Dead-letter messages table. The Reason column keeps room for a whole word.
+- **Old words in the replay result.** The result said to look "under Replayed" and in "the bell"; both are gone in 5.0.0. It now says Replay history (replay, bulk replay and approve results).
+- **The "selected messages" bar on a connection's Dead-letter messages tab covered the table's header row and the top of the first message**, so the first "Open" could
+  not be clicked. It sat inside the table's own scroll box and stuck 60 px down. It now sits above the table and sticks to the top of the window.
+- **Tables no longer need a sideways scroll at 1280 px and wider** (Home's component table, Needs your attention, Pending approvals, Auto Replay rules, Failure
+  signatures): narrower padding, long names wrap, and Home's side panels move below the table until the window is 1700 px wide. On a 768 px tablet the header wraps and
+  the coverage table scrolls inside its own box, so the page itself never scrolls sideways.
+- **Seven dialogs read the cloud from the wrong place in the address** once the layout moved to the root (Replay, Bulk replay, Review, Send, Search, Help, Connect,
+  Add a component); they would have opened on "all clouds" whatever cloud you were on. One function now knows where the cloud sits in an address.
 - **The cloud cards on the first screen and the failure-signatures panel on a cloud's Home fit their columns.** On real names ("ServiceHub Lab (dev) — AWS")
   their tables were wider than the card and the whole page scrolled sideways at 1366 px; headers now wrap and long names break.
+
+### Security
+
+- **A request that changes something is refused when another website sent it through your browser.** ServiceHub does not log the browser in, so on your own machine
+  every request is yours. Most changing endpoints already need an intent header or a JSON body, which a page on another site cannot send. Four took neither (pause an
+  agent, cancel a bulk run, test a connection, check a component's access) and could be triggered by any page you had open. Changing requests the browser labels as
+  coming from another site now get `403 cross_site_request`. Reads, ServiceHub's own page, and tools that are not web pages (curl, scripts, the MCP tool) are unaffected.
+- Dependency check on the release: no known-vulnerable .NET package (direct or transitive) and no advisory in the web app's production dependencies.
+
+### Documentation
+
+- **New walkthrough videos for each cloud** (`docs/media/<cloud>-short.mp4`, about two minutes: the pain and what ServiceHub gives a person who works in that cloud, then the message list, detail, a replay preview, proof afterwards and how the Agent earns autonomy; `<cloud>-full.mp4`, about six minutes: every PaaS component of that cloud and every function; plus a GIF preview), recorded on 5.0.0 with `scripts/docs-shots/videos5.mjs` and built with `build-videos5.sh`. The README block that said the videos were from 4.2.0 is replaced.
+- **README rewritten for 5.0.0:** the pain and how ServiceHub resolves it, how to start on macOS, Linux and Windows, how to check it works and run the tests, the Docker steps, and a table of the three cloud guides.
+- **New [user guide](docs/USER-GUIDE.md)** for someone who has never used ServiceHub or a message queue: the problem in plain words, the map of the app, a fifteen-minute first run, "I want to…", a glossary.
+- **The Azure, AWS and Google Cloud guides are re-shot for 5.0.0** (about 22 annotated pictures each, from the real app on real dev clouds, one cloud at a time; a Google project id and any account id are replaced in the page text before each shot). Part 1 (the cloud's own console) is unchanged. The same guides are in the app under Help, and the note that said the pictures were from 4.2.0 is gone.
 
 ### Tests
 

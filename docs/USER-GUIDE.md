@@ -28,10 +28,10 @@ Pick the one that matches your machine. All of them end at the same screen. Full
 | Your machine | Run | Open |
 |---|---|---|
 | **macOS** or **Linux** | `git clone https://github.com/debdevops/servicehub.git && cd servicehub && ./run.sh` | <http://localhost:3000> |
-| **Windows** | Open **WSL 2** (Ubuntu), then run the same commands as Linux inside it. Or use Docker (below). | <http://localhost:3000> |
+| **Windows** | In PowerShell: `git clone https://github.com/debdevops/servicehub.git; cd servicehub; .\run.ps1`. In Command Prompt, `run.cmd` instead of `.\run.ps1`. No WSL needed. Or use Docker (below). | <http://localhost:3000> |
 | **Any machine with Docker** | See the [Docker guide](DOCKER.md) | <http://localhost:8080> |
 
-Nothing to install first: `./run.sh` downloads .NET and Node into `~/.servicehub/tools` if you do not have them. When it prints **ServiceHub is ready**, open the address. On a screen with nothing connected, choose **Try it with sample data**.
+Nothing to install first except git: `./run.sh` (or `run.ps1` on Windows) downloads .NET and Node into `~/.servicehub/tools` (`%USERPROFILE%\.servicehub\tools` on Windows) if you do not have them. When it prints **ServiceHub is ready**, open the address. On a screen with nothing connected, choose **Try it with sample data**.
 
 ## 3. The map: where is what
 
@@ -58,7 +58,7 @@ Everything is in **one layout**: a menu on the left, a page on the right, and a 
 | **Operational Tools** | **Needs your attention**, **Pending approvals**, **Active messages**, **Replay history**, **Auto Replay rules**, **Failure signatures**, **Evidence ledger**, **Agents** | The pages you use every day. The same on every cloud |
 | (bottom) | **Configuration**, **What ServiceHub covers** | Settings, backup, access; what is supported on which cloud |
 
-The **(i)** icons are everywhere on purpose. Hover or focus one to read what that heading, column or control means.
+The **(i)** icons on headings and columns are there on purpose: hover or focus one to read what it means. A menu row explains itself the same way when you hover or focus it.
 
 ## 4. Your first fifteen minutes (in the demo)
 

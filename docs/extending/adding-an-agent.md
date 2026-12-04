@@ -1,8 +1,8 @@
 # Adding an agent
 
 An agent is **one class and one registration line**. You write what a single cycle does; the host runs the loop, the schedule, the heartbeat,
-the error handling, the pause and the authority check — so every agent behaves the same way when things go wrong. The Agents page on the
-Advanced side lists exactly the agents registered in the build, with a name, purpose, health, history and a pause control, **without a line of UI
+the error handling, the pause and the authority check — so every agent behaves the same way when things go wrong. The Agents page
+(Operational Tools → Agents) lists exactly the agents registered in the build, with a name, purpose, health, history and a pause control, **without a line of UI
 being written**. If you find you need UI, API, database or navigation changes to add an agent, the seam is wrong — raise that, don't work around it.
 
 Adding a *cloud* is a different job: see [Adding a messaging provider](adding-a-provider.md).

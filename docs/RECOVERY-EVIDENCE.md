@@ -173,7 +173,7 @@ A failed, timed-out or cancelled Logic Apps run can be **resubmitted** through A
 
 ServiceHub has **no Eventarc-specific retry**. A failed Eventarc event is held in the dead-letter topic of the trigger's transport subscription, which the Pub/Sub component already lists. The Eventarc tab draws **Retry in Pub/Sub…**, which opens that subscription's dead letters, and the ordinary Pub/Sub replay does the rest (same gate, same ledger entry, same approval rules as any Pub/Sub replay). **Replay publishes a fresh copy to the subscription's topic, so every subscription on that topic receives the event again.** For a Pub/Sub-sourced trigger that topic is the customer's own source topic. The replay dialog says so ("Goes to the whole topic"), as a warning that never blocks. Class **R3**, no autonomy beyond what the Pub/Sub rules already earn.
 
-*Verified live 2026-10-31 against GCP (project `servicehub-502914`: a Pub/Sub-sourced Eventarc trigger to a workflow, its transport subscription with a dead-letter policy of 5 attempts and a push endpoint that always refuses, a dead-letter topic with a pull subscription), through the API and the screens, with Application Default Credentials (`GcpWorkloadIdentity`, no key created):*
+*Verified live 2026-10-31 against GCP (a dev project: a Pub/Sub-sourced Eventarc trigger to a workflow, its transport subscription with a dead-letter policy of 5 attempts and a push endpoint that always refuses, a dead-letter topic with a pull subscription), through the API and the screens, with Application Default Credentials (`GcpWorkloadIdentity`, no key created):*
 
 | Check | Observed |
 |---|---|

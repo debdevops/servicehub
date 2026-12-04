@@ -159,7 +159,10 @@ See [tests/README.md](../tests/README.md) and [CONTRIBUTING.md](../CONTRIBUTING.
 | `The API did not build` | A compile error (only if you changed code) or a package problem | Read the error above it; otherwise open an issue with that output |
 | `Cannot verify downloads: none of sha256sum, shasum or openssl…` | Downloads are never used unverified | Install one of them, or install .NET and Node yourself |
 | `Neither curl nor wget is installed` | Minimal Linux image | `sudo apt install curl` (or `dnf` / `apk add curl`) |
-| `This is a Windows shell` | You ran `run.sh` in Git Bash / PowerShell | Use `.\run.ps1` (PowerShell) or `run.cmd` (Command Prompt) instead |
+| Windows: *running scripts is disabled* | PowerShell's execution policy blocks `.\run.ps1` | Use `run.cmd`: it runs the same script for that one process without changing any setting |
+| Windows: the web packages fail to install with long path errors | The clone sits in a deep folder | Clone into a short folder such as `C:\src` |
+| Windows Firewall asks about `dotnet` or `node` | The API and the web server listen on local ports | **Private networks** is enough |
+| Windows: a download is blocked (company network) | The proxy or policy blocks the .NET or Node download | Install [.NET 10](https://dotnet.microsoft.com/download/dotnet/10.0) and [Node.js 22 or 24](https://nodejs.org) yourself, then `.\run.ps1 -NoInstall` |
 | `✖ Port 5153 is held by something else (pid …)` | You pinned the port with `SERVICEHUB_API_PORT`, and another program, not a previous ServiceHub, uses it | Stop it, or pick another port (or unset the variable to let `run.sh` choose) |
 | `Another ServiceHub instance already holds the data directory` | A ServiceHub (maybe a forgotten one, or the Docker container) is using the same data folder | Stop it, or give this one its own `SERVICEHUB_DATA_DIR` |
 | `The database at '…' is not a ServiceHub 4.1.0 database` | The folder holds a 4.0.0 (or other) database. **There is no upgrade path from 4.0.0** | Point `SERVICEHUB_DATA_DIR` at an empty folder |
@@ -234,7 +237,7 @@ Then open <http://localhost:8080/demo> for made-up data, and see [Connect a clou
 | Delete everything, data included | `docker compose down -v` — **irreversible**; you will connect your clouds again |
 
 Everything ServiceHub remembers is **one SQLite file** in the `servicehub-data` Docker volume, mounted at `/data` in the container. Back it up from
-Settings → Backup ([Backup & restore](BACKUP-RESTORE.md)). One instance per data directory: do not mount the same volume into two containers.
+Configuration → Backup ([Backup & restore](BACKUP-RESTORE.md)). One instance per data directory: do not mount the same volume into two containers.
 
 **Do not copy a `./run.sh` (track A) database into the volume.** It was encrypted with the public development key, not yours.
 

@@ -14,11 +14,11 @@ that file, taken while ServiceHub is running, with a manifest that lets you prov
   every saved cloud connection to anyone who got the file. A backup restored on a server with a different key opens, but its saved connections do not.
 - **Anything outside the database**, such as your configuration and environment variables.
 
-Backup and restore are **admin-only** and instance-wide (Settings → Backup, or the API below).
+Backup and restore are **admin-only** and instance-wide (Configuration → Backup, or the API below).
 
 ## 1. Take a backup
 
-**In the app:** Settings → Backup → *Take a backup now*. **Or by API:**
+**In the app:** Configuration → Backup → *Take a backup now*. **Or by API:**
 
 ```bash
 curl -X POST http://localhost:8080/api/v1/admin/backup -H "X-ServiceHub-Intent: create-backup"
@@ -71,7 +71,7 @@ In the app, *Restore…* on a backup runs the checks and lists them before it of
 
 Restore **stages** a backup and applies it at the **next start**; ServiceHub never swaps a database out from under itself while running.
 
-1. Settings → Backup → *Restore…* on the backup, read the checks, type `RESTORE`, then *Restore at the next start*. Or by API (the check runs again and a failing backup is refused with `409` and the failed checks):
+1. Configuration → Backup → *Restore…* on the backup, read the checks, type `RESTORE`, then *Restore at the next start*. Or by API (the check runs again and a failing backup is refused with `409` and the failed checks):
    ```bash
    curl -X POST http://localhost:8080/api/v1/admin/backup/20260929-164649Z/restore \
      -H "X-ServiceHub-Intent: restore-backup" -H "Content-Type: application/json" -d '{"confirm":"RESTORE"}'
@@ -83,11 +83,11 @@ Restore **stages** a backup and applies it at the **next start**; ServiceHub nev
 
 **Restoring onto a new server, or when ServiceHub cannot start:** stop it, copy the downloaded `servicehub-dlq.db` over `<data directory>/servicehub.db`, delete any
 `servicehub.db-wal` and `servicehub.db-shm` beside it, and start. Do the encryption-key comparison by hand first (manifest fingerprint vs. the server's; the
-Settings → *Access & security* panel shows the current one) — this path skips the app's checks.
+Configuration → *Access* shows the current one) — this path skips the app's checks.
 
 ## 4. Start fresh — and come back later
 
-*Settings → Backup → Start fresh…* (or `POST /api/v1/admin/backup/start-fresh` with intent `start-fresh` and `{"confirm":"START FRESH"}`) makes ServiceHub
+*Configuration → Backup → Start fresh…* (or `POST /api/v1/admin/backup/start-fresh` with intent `start-fresh` and `{"confirm":"START FRESH"}`) makes ServiceHub
 begin again as a new installation, **without losing anything**:
 
 1. It takes a backup of everything it holds now. **If that backup fails, nothing is staged** — a fresh start is only ever undoable because of it.
