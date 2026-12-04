@@ -87,12 +87,18 @@ public sealed class ComponentOverviewService : IComponentOverviewService
         // When a person last pressed Look now on each connection (the audit row Look now writes). A look that found nothing leaves no
         // DlqMessages row, so without this an empty queue read "Not looked yet" right after a look. Grouped in memory: SQLite cannot
         // aggregate a DateTimeOffset, and looks are a handful of rows.
+        // The latest look also says which queues it could not read at all (LookDetails): those are unknown, not empty.
         var looks = await _db.AuditLogs.AsNoTracking()
             .Where(a => a.OwnerId == ownerId && a.Action == AuditActions.DeadLettersLook && a.Outcome == AuditActions.Success
                 && a.NamespaceId != null && ids.Contains(a.NamespaceId.Value))
-            .Select(a => new { NamespaceId = a.NamespaceId!.Value, a.Timestamp })
+            .Select(a => new { NamespaceId = a.NamespaceId!.Value, a.Timestamp, a.DetailsJson })
             .ToListAsync(cancellationToken).ConfigureAwait(false);
-        var lastLook = looks.GroupBy(l => l.NamespaceId).ToDictionary(g => g.Key, g => g.Max(l => l.Timestamp));
+        var lastLook = looks.GroupBy(l => l.NamespaceId).ToDictionary(g => g.Key, g =>
+        {
+            var latest = g.MaxBy(l => l.Timestamp)!;
+            var (unread, everything) = LookDetails.Read(latest.DetailsJson);
+            return new LookSeen(latest.Timestamp, unread, everything);
+        });
 
         var pending = await _pending.ListAsync(new PendingWorkScope(ownerId, allowedNamespaceIds), int.MaxValue, cancellationToken).ConfigureAwait(false);
         var work = pending.Items.Where(i => i.NamespaceId is { } id && ids.Contains(id) && i.Kind is "approval" or "unresolved").ToList();
@@ -114,7 +120,7 @@ public sealed class ComponentOverviewService : IComponentOverviewService
             var mine = recorded.Where(m => m.NamespaceId == ns.Id).ToList();
             var itemsHere = work.Where(i => i.NamespaceId == ns.Id).ToList();
             var now = _time.GetUtcNow();
-            DateTimeOffset? lookedAt = lastLook.TryGetValue(ns.Id, out var at) ? at : null;
+            var look = lastLook.GetValueOrDefault(ns.Id);
 
             if (entities is null)
             {
@@ -123,7 +129,7 @@ public sealed class ComponentOverviewService : IComponentOverviewService
                 for (var i = 0; i < keys.Count; i++)
                 {
                     // Pending work is not split by component here (no entity is known), so it is shown once, on the first row.
-                    result.Add(Row(ns, kind, keys[i], caps, [], i == 0 ? itemsHere : [], error, observed: null, unreadable: true, lookedAt));
+                    result.Add(Row(ns, kind, keys[i], caps, [], i == 0 ? itemsHere : [], error, observed: null, unreadable: true, look));
                 }
 
                 continue;
@@ -143,7 +149,7 @@ public sealed class ComponentOverviewService : IComponentOverviewService
                 // (reachable, no entities) rather than vanishing as if nothing had been connected.
                 foreach (var d in CoveredBy(ns))
                 {
-                    result.Add(Row(ns, kind, d, caps, [], [], null, now, unreadable: false, lookedAt));
+                    result.Add(Row(ns, kind, d, caps, [], [], null, now, unreadable: false, look));
                 }
 
                 continue;
@@ -152,9 +158,9 @@ public sealed class ComponentOverviewService : IComponentOverviewService
             foreach (var group in holders.GroupBy(e => ComponentCatalog.ForEntity(ns.Provider, CloudEntityKinds.Of(e))?.ComponentKey ?? UnknownComponentKey))
             {
                 var descriptor = group.Key == UnknownComponentKey ? null : ComponentCatalog.ForEntity(ns.Provider, CloudEntityKinds.Of(group.First()));
-                var rows = group.Select(e => Entity(e, caps, mine.Where(m => SameEntity(m.EntityName, e.Name)).ToList(), itemsHere, now, lookedAt)).ToList();
+                var rows = group.Select(e => Entity(e, caps, mine.Where(m => SameEntity(m.EntityName, e.Name)).ToList(), itemsHere, now, look)).ToList();
                 var withinGroup = itemsHere.Where(i => rows.Any(r => Matches(i, r))).ToList();
-                result.Add(Row(ns, kind, descriptor, caps, rows, withinGroup, null, now, unreadable: false, lookedAt));
+                result.Add(Row(ns, kind, descriptor, caps, rows, withinGroup, null, now, unreadable: false, look));
             }
 
             // Pending work whose entity is not in any listed row (the queue was since deleted) still needs a person: it joins the
@@ -226,7 +232,7 @@ public sealed class ComponentOverviewService : IComponentOverviewService
 
     private ComponentEntity Entity(
         CloudEntity e, ProviderCapabilities caps, IReadOnlyList<RecordedRow> recordedHere, IReadOnlyList<PendingWorkItem> items, DateTimeOffset now,
-        DateTimeOffset? lookedAt)
+        LookSeen? look)
     {
         var name = e.Name;
         string? parent = null;
@@ -243,8 +249,8 @@ public sealed class ComponentOverviewService : IComponentOverviewService
         return new ComponentEntity(
             name, parent, CloudEntityKinds.Of(e), e.DeadLetterTargetName, NoStoreReason: null,
             DeadLetterCount(e, caps),
-            // Never looked is null; looked and found nothing here is 0.
-            watched ? null : new LastLook(recordedHere.Count == 0 ? (lookedAt is null ? null : 0) : active, active >= DlqScanner.MaxMessagesPerEntityScan, lookedAt),
+            // Never looked is null; looked and found nothing here is 0; looked but could not read it is null with ReadFailed.
+            watched ? null : LookAt(e.Name, recordedHere.Count == 0 ? null : active, active >= DlqScanner.MaxMessagesPerEntityScan, look),
             mine, now);
     }
 
@@ -254,7 +260,7 @@ public sealed class ComponentOverviewService : IComponentOverviewService
 
     private ConnectedComponent Row(
         Namespace ns, CloudKind cloud, ComponentDescriptor? descriptor, ProviderCapabilities caps, IReadOnlyList<ComponentEntity> entities,
-        IReadOnlyList<PendingWorkItem> items, string? error, DateTimeOffset? observed, bool unreadable, DateTimeOffset? lookedAt)
+        IReadOnlyList<PendingWorkItem> items, string? error, DateTimeOffset? observed, bool unreadable, LookSeen? look)
     {
         var watched = caps.SupportsRepeatablePeek;
         Count deadLetters;
@@ -275,7 +281,11 @@ public sealed class ComponentOverviewService : IComponentOverviewService
         if (!watched)
         {
             var kept = entities.Where(e => e.Recorded?.Messages is not null).ToList();
-            recorded = new LastLook(kept.Count > 0 ? kept.Sum(e => e.Recorded!.Messages!.Value) : lookedAt is not null && !unreadable ? 0 : null, entities.Any(e => e.Recorded?.ReachedLimit == true), lookedAt);
+            // A component with no queue listed has nothing a look could fail on; one whose queues all failed or were never seen stays unknown.
+            var failed = entities.Any(e => e.Recorded?.ReadFailed == true) || (entities.Count == 0 && look?.Everything == true);
+            recorded = new LastLook(
+                kept.Count > 0 ? kept.Sum(e => e.Recorded!.Messages!.Value) : look is not null && !unreadable && !failed ? 0 : null,
+                entities.Any(e => e.Recorded?.ReachedLimit == true), look?.At, failed);
         }
 
         var approvals = items.Count(i => i.Kind == "approval");
@@ -285,5 +295,20 @@ public sealed class ComponentOverviewService : IComponentOverviewService
             ns.Environment, CanSend: ns.CanSend != false, Reachable: !unreadable, error, watched,
             descriptor?.Class ?? RecoverabilityClass.R0Unknown,
             deadLetters, recorded, approvals + handOffs, approvals, handOffs, observed, entities);
+    }
+
+    // The last look, as the overview needs it: when, and which queues it could not read (Everything: some names did not fit the record).
+    private sealed record LookSeen(DateTimeOffset At, IReadOnlySet<string> Unread, bool Everything);
+
+    // One queue's last look. `kept` is the count of recorded rows (null for none): rows are kept from earlier looks even when this one failed.
+    private static LastLook LookAt(string entityName, int? kept, bool reachedLimit, LookSeen? look)
+    {
+        if (look is null)
+        {
+            return new LastLook(kept, reachedLimit, null);
+        }
+
+        var failed = look.Everything ? kept is null : look.Unread.Any(u => SameEntity(u, entityName));
+        return new LastLook(kept ?? (failed ? null : 0), reachedLimit, look.At, failed);
     }
 }

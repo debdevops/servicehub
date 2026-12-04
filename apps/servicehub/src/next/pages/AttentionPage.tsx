@@ -42,7 +42,8 @@ export default function AttentionPage() {
   const nameOf = (key: string | null | undefined) => rows.find((r) => r.componentKey === key)?.name ?? key ?? 'Unknown'
   const mine = (pending.data?.items ?? []).filter(needsAPerson)
 
-  const component = params.get('component') ?? ''
+  // Not `component`: that key belongs to the overlays (Redrive), and opening or closing one deleted this filter.
+  const component = params.get('componentKey') ?? ''
   const family = params.get('family') ?? ''
   const age = ages.find((a) => a.value === params.get('age')) ?? ages[0]
   const tab = tabOf(params.get('type'))
@@ -97,7 +98,7 @@ export default function AttentionPage() {
           )}
 
           <div className="flex flex-wrap items-center gap-3" role="group" aria-label="Filters">
-            <Filter label="Component" value={component} onChange={(v) => set('component', v)} all="all">
+            <Filter label="Component" value={component} onChange={(v) => set('componentKey', v)} all="all">
               {components.map((k) => <option key={k} value={k}>{nameOf(k)}</option>)}
             </Filter>
             <Filter label="Family" value={family} onChange={(v) => set('family', v)} all="all">
@@ -107,7 +108,7 @@ export default function AttentionPage() {
               {ages.filter((a) => a.hours > 0).map((a) => <option key={a.value} value={a.value}>{a.text}</option>)}
             </Filter>
             {filtered && (
-              <button type="button" onClick={() => setParams((p) => { const n = new URLSearchParams(p); ['component', 'family', 'age'].forEach((k) => n.delete(k)); return n }, { replace: true })}
+              <button type="button" onClick={() => setParams((p) => { const n = new URLSearchParams(p); ['componentKey', 'family', 'age'].forEach((k) => n.delete(k)); return n }, { replace: true })}
                 className="text-sm font-semibold text-[var(--color-primary-700)] hover:underline">Clear filters</button>
             )}
           </div>

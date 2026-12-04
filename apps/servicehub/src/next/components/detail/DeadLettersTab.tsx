@@ -17,6 +17,7 @@ import { entityLabel } from '../../lib/entityRows'
 import { Th, ThHidden } from '../Tip'
 import { Tip } from '../Tip'
 import { camelBreaks } from '../../lib/camelBreaks'
+import { overlayHref } from '../../lib/overlayHref'
 
 type Showing = 'active' | 'resolved' | 'all'
 const showings: readonly { id: Showing; label: string }[] = [{ id: 'active', label: 'Stuck now' }, { id: 'resolved', label: 'No longer stuck' }, { id: 'all', label: 'All' }]
@@ -33,7 +34,7 @@ const field = 'rounded-lg border border-[var(--color-border)] bg-[var(--color-su
  * Failure groups are by RECORDED reason, a fact the cloud or the application wrote down, not a category ServiceHub guessed.
  */
 export function DeadLettersTab({ component: c, me }: { component: ConnectedComponent; me: Me | undefined }) {
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   const [params, setParams] = useSearchParams()
   const [pageSize, setPageSize] = usePageSize()
   const page = Math.max(1, Number(params.get('page')) || 1)
@@ -88,7 +89,7 @@ export function DeadLettersTab({ component: c, me }: { component: ConnectedCompo
   const bulkBar = (edge: 'top' | 'bottom') => (
     <BulkBar edge={edge} hideDetails
       replayAll={showing === 'active' && total > 0 ? { count: Math.min(total, BULK_LIMIT), capped: total > BULK_LIMIT, onOpen: () => bulkSelection.set({ query: { ...filter, page: 1, pageSize: 100 }, total }) } : undefined}
-      replayHref={`${pathname}?tab=dead-letters&dialog=bulk-replay`}
+      replayHref={overlayHref(pathname, search, 'tab=dead-letters&dialog=bulk-replay')}
       allOnPage={tickable.length > 0 && tickable.every((m) => current.ids.has(m.id))} onTogglePage={togglePage}
       count={selectedCount} allMatching={current.all} matchingTotal={Math.min(total, BULK_LIMIT)}
       matchingLabel={reason === NO_REASON ? 'with no reason recorded' : reason ?? 'dead letters'}
@@ -155,7 +156,7 @@ export function DeadLettersTab({ component: c, me }: { component: ConnectedCompo
                   const may = permission(me, 'Approver', 'approve or decline a replay', { recover: true, namespaceId: c.namespaceId })
                   const state = held ? (hand ? { text: 'Handed to a person', cls: 'bg-amber-50 text-amber-800' } : { text: 'Waiting for approval', cls: 'bg-red-50 text-red-700' })
                     : m.status === 'active' ? { text: c.watched ? 'In dead-letter' : 'Recorded', cls: 'bg-slate-100 text-slate-700' } : { text: 'No longer stuck', cls: 'bg-green-50 text-green-800' }
-                  const open = held ? `${pathname}?tab=dead-letters&${hand ? 'panel=hand-off' : 'dialog=review'}&entry=${encodeURIComponent(held.entryId ?? held.id)}` : `${pathname}?tab=dead-letters&dialog=message&id=${m.id}`
+                  const open = held ? overlayHref(pathname, search, `tab=dead-letters&${hand ? 'panel=hand-off' : 'dialog=review'}&entry=${encodeURIComponent(held.entryId ?? held.id)}`) : overlayHref(pathname, search, `tab=dead-letters&dialog=message&id=${m.id}`)
                   return (
                     <tr key={m.id} className="border-t border-[var(--color-border)]">
                       <td className={td}>
@@ -173,7 +174,7 @@ export function DeadLettersTab({ component: c, me }: { component: ConnectedCompo
                       <td className={td}><span className={`inline-block rounded-md px-2 py-0.5 text-xs font-semibold [overflow-wrap:normal] ${state.cls}`}>{state.text}</span></td>
                       <td className={td}>
                         <span className="flex flex-wrap items-center gap-2">
-                          <Link to={`${pathname}?tab=dead-letters&dialog=message&id=${m.id}`} aria-label={`Open message ${m.messageId}`} className="rounded-lg border border-[var(--color-border)] px-3 py-1.5 text-xs font-semibold text-[var(--color-primary-700)] hover:bg-[var(--color-primary-50)]">Open</Link>
+                          <Link to={overlayHref(pathname, search, `tab=dead-letters&dialog=message&id=${m.id}`)} aria-label={`Open message ${m.messageId}`} className="rounded-lg border border-[var(--color-border)] px-3 py-1.5 text-xs font-semibold text-[var(--color-primary-700)] hover:bg-[var(--color-primary-50)]">Open</Link>
                           {held && (hand || may.allowed
                             ? <Link to={open} className="rounded-lg bg-[var(--color-primary-600)] px-3 py-1.5 text-xs font-bold text-white">{hand ? 'View' : 'Review'}</Link>
                             : <span title={may.reason ?? undefined} className="text-xs text-[var(--color-text-muted)]">Needs an Approver</span>)}

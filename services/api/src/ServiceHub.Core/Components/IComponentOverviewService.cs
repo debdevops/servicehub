@@ -45,7 +45,9 @@ public sealed record Count(long? Value, CountKind Kind);
 /// <param name="Messages">How many it kept. Null when it has never looked.</param>
 /// <param name="ReachedLimit">True when the look stopped at its limit, so the real number may be higher.</param>
 /// <param name="AtUtc">When it looked. Null when it has never looked.</param>
-public sealed record LastLook(int? Messages, bool ReachedLimit, DateTimeOffset? AtUtc);
+/// <param name="ReadFailed">True when the last look could not read this queue (or, on a component, one of its queues): with no record kept,
+/// <paramref name="Messages"/> is then null — never 0, which would say the look saw an empty queue.</param>
+public sealed record LastLook(int? Messages, bool ReachedLimit, DateTimeOffset? AtUtc, bool ReadFailed = false);
 
 /// <summary>One place messages get stuck: a queue, a subscription, a subscriber queue.</summary>
 /// <param name="Name">The entity's own name.</param>

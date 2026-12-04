@@ -11,6 +11,10 @@ export function lookResultText(r: LookSummary): string {
   }
   const parts = [`Looked: ${r.newMessages} new.`]
   if (r.resolved > 0) parts.push(`${r.resolved} no longer there.`)
-  if (r.unconfirmed > 0) parts.push(`${plural(r.unconfirmed, 'queue was', 'queues were')} not read to the end, so more may be waiting: press Look now again.`)
+  // On AWS and Google a look reads a sample, so the server counts every queue it read as unconfirmed, even an empty one: "not read to the
+  // end … press Look now again" then followed every look there and never went away. Said as what it is; the old words stay for a read that failed part way.
+  if (r.sampled > 0) parts.push(`${plural(r.sampled, 'queue was', 'queues were')} read as a sample (this cloud hands back part of a queue at a time), so more may be waiting; another look reads more.`)
+  const notRead = r.unconfirmed - r.sampled
+  if (notRead > 0) parts.push(`${plural(notRead, 'queue was', 'queues were')} not read to the end, so more may be waiting: press Look now again.`)
   return parts.join(' ')
 }

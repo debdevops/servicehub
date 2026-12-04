@@ -13,6 +13,7 @@ import { useOwnerWords } from '../../lib/ownerWords'
 import { Th } from '../Tip'
 import { Tip } from '../Tip'
 import { camelBreaks } from '../../lib/camelBreaks'
+import { overlayHref } from '../../lib/overlayHref'
 
 export type AttentionTab = 'all' | 'approvals' | 'handOffs'
 type Tab = AttentionTab
@@ -37,7 +38,7 @@ export function AttentionTable({ items, coverage, me, showCloud = false, tab: co
   /** A page that keeps the tab in its address passes both; Home keeps it here. */
   tab?: AttentionTab; onTab?: (tab: AttentionTab) => void
 }) {
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   const ownerOf = useOwnerWords()
   const [ownTab, setOwnTab] = useState<Tab>('all')
   const tab = controlledTab ?? ownTab
@@ -86,7 +87,7 @@ export function AttentionTable({ items, coverage, me, showCloud = false, tab: co
               {shown.map((i) => {
                 const hand = typeOf(i) === 'handOff'
                 const may = permission(me, 'Approver', 'approve or decline a replay', { recover: true, namespaceId: i.namespaceId ?? undefined })
-                const open = `${pathname}?${hand ? 'panel=hand-off' : 'dialog=review'}&entry=${encodeURIComponent(i.entryId ?? i.id)}`
+                const open = overlayHref(pathname, search, `${hand ? 'panel=hand-off' : 'dialog=review'}&entry=${encodeURIComponent(i.entryId ?? i.id)}`)
                 return (
                   <tr key={i.id} className="border-t border-[var(--color-border)]">
                     {showCloud && <td data-label="Cloud" className={td}>{i.provider ? cloudLabel[i.provider] : '—'}</td>}

@@ -44,6 +44,17 @@ describe('recordedWords', () => {
     expect(recordedWords({ messages: 100, reachedLimit: true, atUtc: null })).toBe('100 (limit)')
     expect(recordedWords({ messages: 0, reachedLimit: false, atUtc: null })).toBe('0')
   })
+
+  it('a cloud whose last look could not read its queues says Can’t read on Home, not Not looked yet', () => {
+    const c = { recorded: { messages: null, reachedLimit: false, atUtc: '2026-12-04T12:30:00Z', readFailed: true }, deadLetters: { value: null, kind: 'notReported' }, needsYou: 0, approvals: 0, handOffs: 0 }
+    expect(homeTotals([c as unknown as Parameters<typeof homeTotals>[0][number]]).first.unreadable).toBe(true)
+  })
+
+  it('never shows a queue the last look could not read as 0', () => {
+    // 2026-12-04 review: a refused peek with nothing recorded read "0 at your last look".
+    expect(recordedWords({ messages: null, reachedLimit: false, atUtc: '2026-12-04T12:30:00Z', readFailed: true })).toBe('Couldn’t read')
+    expect(recordedWords({ messages: 4, reachedLimit: false, atUtc: '2026-12-04T12:30:00Z', readFailed: true })).toBe('4 (last look couldn’t read all)')
+  })
 })
 
 describe('statusWords', () => {

@@ -160,6 +160,7 @@ export const labels: Readonly<Record<string, ColumnHelp>> = {
   'Recorded at last look': h('Recorded at last look', 'How many dead-letter messages ServiceHub kept the last time you pressed Look now. This connection is not watched in the background, so it is a snapshot and may stop at a limit.'),
   'With a dead-letter place': h('With a dead-letter place', 'How many of this connection’s queues and subscriptions have a dead-letter place that ServiceHub can read.'),
   'Not looked yet': h('Not looked yet', 'Places ServiceHub has never looked at, so it has no count for them. Press Look now to read them.'),
+  'Couldn’t read': h('Couldn’t read', 'Places the last Look now could not read (the cloud refused or did not answer), so ServiceHub has no count for them. They are not empty as far as it knows. Press Look now again.'),
   'Replays here': h('Replays here', 'How many messages were put back from this connection in the chosen period.'),
   'Active messages@tile': h('Active messages', 'Messages waiting in this connection’s queues right now that have not failed. A cloud that cannot count says so instead of showing zero.'),
 

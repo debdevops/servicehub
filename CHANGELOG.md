@@ -108,13 +108,16 @@ Until this release it was served under `/next`; it is now the app.
   at most 500 items per response; `total` and `byProvider` always counted everything.
 - **Look now said "Not looked yet" right after a look.** On AWS and Google a queue whose dead-letter queue was empty kept "Not looked yet", and the "Last look" column
   and the "At your last look" line showed when the page was read, not when you looked. Both now come from the last Look now itself (from its audit record; no database change).
-- **Look now said "Looked: 100 new." as if that were all of them.** One look reads a sample of up to 100 per queue on AWS and Google; it now says when a queue was not
-  read to the end ("so more may be waiting: press Look now again"), and gives the reason when a connection could not be read.
+  A queue the look could not read at all (the cloud refused or did not answer) is named on that audit record and reads **Couldn't read**, never 0.
+- **Look now said "Looked: 100 new." as if that were all of them.** One look reads a sample of up to 100 per queue on AWS and Google; it now says each queue it read
+  was read as a sample, so more may be waiting (it does not claim an empty Google subscription "was not read to the end"), and gives the reason when a connection could not be read.
 - **The failure-signatures panel on Home said "Covers the 170 messages recorded at the last look"** beside counts that add up to 556: the counts are every dead letter
   recorded in the last 7 days, replayed or gone ones included. It now says that. Signatures with no recorded reason read "No reason recorded" (as every list does), not
   "Unknown", and two rows with the same words show where each one failed.
 - **Opening a window lost your place.** Message → Replay… dropped the page's tab, so Done left you on Overview instead of the Dead-letter messages list; links that open
-  a message, a replay or a review from Evidence ledger, Auto Replay rules, Replay history and Pending approvals did the same to their filters. Opening a window now keeps the page as it was.
+  a message, a replay or a review from Evidence ledger, Auto Replay rules, Replay history, Pending approvals, Needs your attention, Home and a connection's Dead-letter
+  messages and Recovery tabs did the same to their filters and page. Opening a window now keeps the page as it was. The Needs your attention component filter is now
+  `?componentKey=` (it shared `component` with a window's own key, so every Review wiped it).
 - **Text showed under a window's buttons.** The Replay, Review, Bulk replay, Message and Add a component windows stuck their button bar 16 px above the bottom edge, and
   the body showed through beneath it.
 - **The approve and decline result** counted stopped agents and every cloud as "replays still waiting for you" (777 on the Azure page, where 544 waited), said "Open Approve

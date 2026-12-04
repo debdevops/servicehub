@@ -621,7 +621,7 @@ public sealed class NamespacesController : ApiControllerBase
 
         await RecordAsync(
             AuditActions.DeadLettersLook, result.Outcome == "looked" ? AuditActions.Success : AuditActions.Failure,
-            ns, result.Reason, cancellationToken);
+            ns, result.Reason, cancellationToken, LookDetails.Write(result.Unread));
         return Ok(result);
     }
 
@@ -1190,7 +1190,7 @@ public sealed class NamespacesController : ApiControllerBase
     /// still reads correctly after the namespace is gone. A failure to record is logged, never
     /// allowed to fail the request that has already happened.
     /// </summary>
-    private async Task RecordAsync(string action, string outcome, Namespace ns, string? error, CancellationToken cancellationToken)
+    private async Task RecordAsync(string action, string outcome, Namespace ns, string? error, CancellationToken cancellationToken, string? detailsJson = null)
     {
         try
         {
@@ -1209,6 +1209,7 @@ public sealed class NamespacesController : ApiControllerBase
                     Environment = ns.Environment.ToString(),
                     ResourceName = ns.Name,
                     ErrorDetails = error is null ? null : LogRedactor.SanitiseForLog(error),
+                    DetailsJson = detailsJson,
                     CorrelationId = HttpContext.TraceIdentifier,
                     HttpMethod = Request.Method,
                     HttpPath = Request.Path.Value,

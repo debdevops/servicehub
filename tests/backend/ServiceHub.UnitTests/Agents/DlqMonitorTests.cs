@@ -275,6 +275,7 @@ public sealed class DlqMonitorTests : IAsyncLifetime
         var result = await Scan(cloud, ns);
 
         result.Unconfirmed.Should().BeGreaterThan(0);
+        result.Unread.Should().Equal(["orders"], "a read that failed outright is named, so the overview never shows it as an empty queue");
         (await Rows()).Should().OnlyContain(r => r.Status == DlqMessageStatus.Active && r.ResolvedAt == null);
     }
 
@@ -292,6 +293,7 @@ public sealed class DlqMonitorTests : IAsyncLifetime
         var result = await Scan(cloud, ns);
 
         result.Unconfirmed.Should().BeGreaterThan(0);
+        result.Unread.Should().BeEmpty("it read 100: not read to the end is not unread");
         (await Rows()).Should().OnlyContain(r => r.Status == DlqMessageStatus.Active, "messages 101–150 were not seen, not gone");
     }
 

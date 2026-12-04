@@ -17,6 +17,8 @@ export interface LastLook {
   /** True when the look stopped at its limit, so the real number may be higher. */
   readonly reachedLimit: boolean
   readonly atUtc: string | null
+  /** True when the last look could not read this queue (on a component: one of its queues). With nothing kept, `messages` is then null, never 0. */
+  readonly readFailed?: boolean
 }
 
 /** One place messages get stuck: a queue, a subscription, a subscriber queue. */

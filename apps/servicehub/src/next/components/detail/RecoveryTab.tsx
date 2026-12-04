@@ -8,6 +8,7 @@ import { formatWhen } from '../../../lib/format'
 import { usePageSize } from '../../../lib/pageSize'
 import { cloudLabel } from '../../lib/clouds'
 import { outcomeFootnote, recoveryWindows, type RecoveryWindowId } from '../../lib/words'
+import { overlayHref } from '../../lib/overlayHref'
 import { nextEntry, nextHref } from '../../nav/navigation'
 import { ReplayTable } from '../ReplayTable'
 import { Tip } from '../Tip'
@@ -38,7 +39,7 @@ function Tile({ title, children, note }: { title: string; children: React.ReactN
  * elsewhere the same replays end "Unverified" and a tile says so. Read-only: replaying is its own dialog (F2).
  */
 export function RecoveryTab({ component: c, canProve }: { component: ConnectedComponent; canProve: boolean }) {
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   const [params, setParams] = useSearchParams()
   const [pageSize, setPageSize] = usePageSize()
   const page = Math.max(1, Number(params.get('page')) || 1)
@@ -67,7 +68,7 @@ export function RecoveryTab({ component: c, canProve }: { component: ConnectedCo
     }, { replace: true })
 
   // A replay's own page is the Message dialog; "Replay history" is the cross-connection list (E4).
-  const open = (id: number) => `${pathname}?tab=recovery&dialog=message&id=${id}`
+  const open = (id: number) => overlayHref(pathname, search, `tab=recovery&dialog=message&id=${id}`)
 
   return (
     <div className="space-y-4">

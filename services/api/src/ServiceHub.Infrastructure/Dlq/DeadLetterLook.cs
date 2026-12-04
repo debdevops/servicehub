@@ -64,7 +64,7 @@ public sealed class DeadLetterLook : IDeadLetterLook
             }
 
             return result.Outcome == ScanOutcome.Scanned
-                ? new DeadLetterLookResult("looked", result.EntitiesExamined, result.NewMessages, result.Resolved, result.Unconfirmed, destructive, null, now)
+                ? new DeadLetterLookResult("looked", result.EntitiesExamined, result.NewMessages, result.Resolved, result.Unconfirmed, destructive, null, now, result.Unread)
                 : new DeadLetterLookResult("failed", 0, 0, 0, 0, destructive, result.Reason ?? "The cloud could not be read.", now);
         }
         catch (OperationCanceledException)

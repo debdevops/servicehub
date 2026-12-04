@@ -103,7 +103,8 @@ function Detail({ cloudKey: cloud, componentKey, namespaceId }: { cloudKey: NonN
   const holders = c.entities.map((e) => activeOf(fullName(e))).filter((x): x is Count => x !== null)
   const activeTotal = holders.length > 0 ? holders.reduce((sum, x) => sum + (x.value ?? 0), 0) : null
   const withStore = c.entities.filter((e) => e.deadLetterStore !== null).length
-  const notLooked = c.watched ? 0 : c.entities.filter((e) => e.recorded?.messages === null).length
+  const notLooked = c.watched ? 0 : c.entities.filter((e) => e.recorded?.messages === null && !e.recorded.readFailed).length
+  const unread = c.watched ? 0 : c.entities.filter((e) => e.recorded?.readFailed).length
   const tab = componentTabs.find((t) => t.value === search.get('tab'))?.value ?? 'overview'
   const here = nextHref(nextEntry('component-detail'), { cloud, component: componentKey, namespaceId })
   const hasStuck = coverage.data.rows.some((r) => r.id === `${componentKey}.stuck`)
@@ -199,6 +200,9 @@ function Detail({ cloudKey: cloud, componentKey, namespaceId }: { cloudKey: NonN
             )}
             {notLooked > 0 && (
               <Tile title="Not looked yet"><p className="text-3xl font-bold leading-tight" data-testid="tile-not-looked">{notLooked}</p><p className={small}>Use Look now to record them</p></Tile>
+            )}
+            {unread > 0 && (
+              <Tile title="Couldn’t read"><p className="text-3xl font-bold leading-tight" data-testid="tile-unread">{unread}</p><p className={small}>The last look could not read {unread === 1 ? 'this queue' : 'these queues'}; look again</p></Tile>
             )}
           </div>
 

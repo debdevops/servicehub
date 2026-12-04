@@ -22,8 +22,10 @@ export function countWords(count: Count): string {
 /** What ServiceHub kept at the last look. `null` messages is "never looked", which is not the same as none. */
 export function recordedWords(look: LastLook | null): string {
   if (look === null) return '—'
-  if (look.messages === null) return 'Not looked yet'
-  return look.reachedLimit ? `${n(look.messages)} (limit)` : n(look.messages)
+  // A look that could not read a queue is not a look that found it empty (2026-12-04: it read "0").
+  if (look.messages === null) return look.readFailed ? 'Couldn’t read' : 'Not looked yet'
+  const count = look.reachedLimit ? `${n(look.messages)} (limit)` : n(look.messages)
+  return look.readFailed ? `${count} (last look couldn’t read all)` : count
 }
 
 /** The last column of a component row: when ServiceHub last looked (clouds read on request, `never` until a look) or last read it. */
@@ -71,7 +73,8 @@ export function homeTotals(components: readonly ConnectedComponent[]): HomeTotal
   return {
     first: {
       label: reports || failedRead ? 'In dead-letter now' : 'Dead letters recorded',
-      unreadable: failedRead,
+      // Also unreadable: a cloud read only on request whose last look could not read the queues it has nothing recorded for (never "Not looked yet").
+      unreadable: failedRead || (!reports && recordedSum === null && components.some((c) => c.recorded?.readFailed === true)),
       value: reports ? counted.reduce((sum, c) => sum + (c.deadLetters.value ?? 0), 0) : failedRead ? null : recordedSum,
       approximate: counted.some((c) => c.deadLetters.kind === 'approximate'),
       recorded: reports ? recordedSum : null,

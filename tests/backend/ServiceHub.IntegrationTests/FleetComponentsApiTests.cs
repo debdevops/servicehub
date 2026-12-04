@@ -167,4 +167,41 @@ public sealed class FleetComponentsApiTests
         Recorded(entity).GetProperty("messages").GetInt32().Should().Be(0);
         Recorded(entity).GetProperty("atUtc").GetDateTimeOffset().Should().Be(lookedAt);
     }
+
+    [Fact]
+    public async Task A_queue_the_last_look_could_not_read_is_unknown_not_zero()
+    {
+        // 2026-12-04 review: after the fix above, a queue whose peek failed during a look (and with nothing recorded) read "0 at your last
+        // look". The look's audit record now names the queues it could not read; they stay unknown, flagged, with the look's time.
+        var (host, _) = Host();
+        using var _h = host;
+        var aws = await DeadLettersApiTests.Connect(host.Client, "aws");
+        // The scanner records a subscription as "topic/subscriptions/sub" (the overview matches it to "topic/sub" as listed).
+        var listed = (await Get(host.Client, $"/api/v1/fleet/components/{aws}/sns")).GetProperty("entities").EnumerateArray().Single();
+        var parent = listed.GetProperty("parent").GetString();
+        var queue = parent is null ? listed.GetProperty("name").GetString()! : $"{parent}/subscriptions/{listed.GetProperty("name").GetString()}";
+
+        var lookedAt = new DateTimeOffset(2026, 12, 4, 12, 30, 0, TimeSpan.Zero);
+        using (var scope = host.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ServiceHubDbContext>();
+            var owner = (await db.Namespaces.FindAsync(aws))!.OwnerId;
+            db.AuditLogs.Add(new AuditLog
+            {
+                Id = Guid.NewGuid(), Timestamp = lookedAt, OwnerId = owner, UserIdentity = "test", NamespaceId = aws,
+                Action = ServiceHub.Core.Constants.AuditActions.DeadLettersLook, Outcome = ServiceHub.Core.Constants.AuditActions.Success,
+                DetailsJson = ServiceHub.Core.Components.LookDetails.Write([queue]),
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var after = await Get(host.Client, $"/api/v1/fleet/components/{aws}/sns");
+        var entity = after.GetProperty("entities").EnumerateArray().Single();
+        foreach (var r in new[] { after.GetProperty("recorded"), entity.GetProperty("recorded") })
+        {
+            r.GetProperty("messages").ValueKind.Should().Be(JsonValueKind.Null, "a queue that could not be read is not an empty queue");
+            r.GetProperty("readFailed").GetBoolean().Should().BeTrue();
+            r.GetProperty("atUtc").GetDateTimeOffset().Should().Be(lookedAt);
+        }
+    }
 }

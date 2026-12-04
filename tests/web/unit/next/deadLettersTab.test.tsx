@@ -67,6 +67,18 @@ describe('the Dead-letter messages tab (unit D3)', () => {
     expect(screen.getByRole('link', { name: /Dead-letter messages/ })).toHaveAttribute('aria-current', 'page')
   })
 
+  it('opening a message keeps the list’s filters and page, so closing it lands on the same rows', async () => {
+    // 2026-12-04 follow-up: the D8 fix kept the tab, but this list's own Open link still dropped ?reason, ?q and ?page.
+    open(`${ok}?tab=dead-letters&reason=Timeout&q=ord&page=2`)
+    const [link] = await screen.findAllByRole('link', { name: /Open message/ })
+    const q = new URL(link.getAttribute('href') ?? '', 'http://x').searchParams
+    expect(q.get('dialog')).toBe('message')
+    expect(q.getAll('tab')).toEqual(['dead-letters'])
+    expect(q.get('reason')).toBe('Timeout')
+    expect(q.get('q')).toBe('ord')
+    expect(q.get('page')).toBe('2')
+  })
+
   it('says once that the cloud recorded no reason, instead of two columns of dashes', async () => {
     vi.mocked(deadLettersApi.fetchDeadLetters).mockResolvedValue(result([letter(1, { deadLetterReason: null, deadLetterErrorDescription: null }), letter(2, { deadLetterReason: null, deadLetterErrorDescription: null })]))
     open(`${ok}?tab=dead-letters`)

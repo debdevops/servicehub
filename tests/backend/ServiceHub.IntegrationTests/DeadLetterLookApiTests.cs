@@ -134,6 +134,33 @@ public sealed class DeadLetterLookApiTests
     }
 
     [Fact]
+    public async Task A_queue_a_look_could_not_read_is_named_on_its_audit_record_and_never_shown_as_empty()
+    {
+        // 2026-12-04 review: the overview took "looked, nothing recorded" as 0, so a queue whose read was refused read "0 at your last look".
+        using var h = Host();
+        var id = await ConnectAwsAsync(h.Client);
+        h.Cloud.PeekFails = true;
+
+        var body = await Json(await Look(h.Client, id));
+        body.GetProperty("outcome").GetString().Should().Be("looked", "the connection was read; one queue was not");
+        body.TryGetProperty("unread", out _).Should().BeFalse("the names stay on the audit record, not in the response");
+
+        var component = await Json(await h.Client.GetAsync($"/api/v1/fleet/components/{id}/sqs"));
+        var recorded = component.GetProperty("entities").EnumerateArray().Single(e => e.GetProperty("name").GetString() == "orders").GetProperty("recorded");
+        recorded.GetProperty("messages").ValueKind.Should().Be(JsonValueKind.Null);
+        recorded.GetProperty("readFailed").GetBoolean().Should().BeTrue();
+        component.GetProperty("recorded").GetProperty("messages").ValueKind.Should().Be(JsonValueKind.Null);
+
+        // Once a look can read it, it is an ordinary queue again.
+        h.Cloud.PeekFails = false;
+        await Look(h.Client, id);
+        recorded = (await Json(await h.Client.GetAsync($"/api/v1/fleet/components/{id}/sqs"))).GetProperty("entities").EnumerateArray()
+            .Single(e => e.GetProperty("name").GetString() == "orders").GetProperty("recorded");
+        recorded.GetProperty("messages").GetInt32().Should().Be(3);
+        recorded.GetProperty("readFailed").GetBoolean().Should().BeFalse();
+    }
+
+    [Fact]
     public async Task A_cloud_that_cannot_be_read_is_an_answer_not_an_error_and_changes_nothing()
     {
         using var h = Host();
@@ -163,6 +190,7 @@ internal sealed class LookableCloud : ICloudMessagingProvider, IMessageReceiver
     public int Peeks => _peeks;
     public void ResetPeeks() => Interlocked.Exchange(ref _peeks, 0);
     public bool ListingFails { get; set; }
+    public bool PeekFails { get; set; }
 
     public CloudProviderType ProviderType => CloudProviderType.Aws;
     public ProviderCapabilities Capabilities => ProviderCapabilities.Aws;
@@ -178,6 +206,11 @@ internal sealed class LookableCloud : ICloudMessagingProvider, IMessageReceiver
     public Task<Result<IReadOnlyList<Message>>> PeekDeadLetterMessagesAsync(GetMessagesRequest request, CancellationToken cancellationToken = default)
     {
         Interlocked.Increment(ref _peeks);
+        if (PeekFails)
+        {
+            return Task.FromResult(Result.Failure<IReadOnlyList<Message>>(Error.ExternalService("fake.peek", "access denied on the dead-letter queue")));
+        }
+
         IReadOnlyList<Message> page =
         [
             .. Enumerable.Range(1, 3).Select(i => new Message

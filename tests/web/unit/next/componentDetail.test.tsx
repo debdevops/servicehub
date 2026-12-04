@@ -182,6 +182,16 @@ describe('one connection’s page (unit D2)', () => {
     expect(within(table).getAllByText('Can’t count here').length).toBeGreaterThan(0)
   })
 
+  it('a queue the last look could not read is counted as "Couldn’t read", never as not looked or as 0', async () => {
+    const c = gcp()
+    const failed = { ...c, entities: c.entities.map((e) => (e.name === 'events-sub' ? { ...e, recorded: { messages: null, reachedLimit: false, atUtc: '2026-12-04T12:30:00Z', readFailed: true } } : e)) }
+    open('/gcp/c/pubsub/ns-gcp', failed, namespace({ id: 'ns-gcp', provider: 'gcp', gcpProjectId: 'servicehub-prod', authType: 'gcpWorkloadIdentity', capabilities: caps({ supportsMessageCounts: false, supportsRepeatablePeek: false }) }))
+    expect(await screen.findByTestId('tile-unread')).toHaveTextContent('1')
+    expect(screen.queryByTestId('tile-not-looked')).not.toBeInTheDocument()
+    const table = screen.getByRole('table', { name: /Queues, topics and subscriptions/ })
+    expect(within(table).getByText('Couldn’t read')).toBeInTheDocument()
+  })
+
   it('Component information names how it signs in, never the credential, and what the counts are', async () => {
     open(ok, azure(), namespace({ description: 'secret-looking-text' }))
     const info = await screen.findByRole('region', { name: 'Component information' })

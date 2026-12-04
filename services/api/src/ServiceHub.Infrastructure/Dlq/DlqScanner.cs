@@ -23,13 +23,16 @@ namespace ServiceHub.Infrastructure.Dlq;
 /// <param name="Resolved">Rows marked as no longer in the queue.</param>
 /// <param name="Unconfirmed">Entities the scan could not fully confirm; their rows were left exactly as they were.</param>
 /// <param name="Reason">One plain sentence for a skipped or failed scan.</param>
+/// <param name="Unread">Entities (full names) whose dead-letter queue could not be read at all this time — not sampled, failed. A subset of
+/// <paramref name="Unconfirmed"/>. Empty when every read worked.</param>
 public sealed record NamespaceScanResult(
     ScanOutcome Outcome,
     int EntitiesExamined = 0,
     int NewMessages = 0,
     int Resolved = 0,
     int Unconfirmed = 0,
-    string? Reason = null);
+    string? Reason = null,
+    IReadOnlyList<string>? Unread = null);
 
 /// <summary>How a namespace scan ended.</summary>
 public enum ScanOutcome
@@ -169,6 +172,7 @@ public sealed class DlqScanner
         var resolvedInEntities = 0;
         var confirmedLive = new Dictionary<string, int>();
         var unconfirmed = new HashSet<string>();
+        var unread = new List<string>();
 
         foreach (var entity in scan.Entities)
         {
@@ -206,6 +210,10 @@ public sealed class DlqScanner
             else
             {
                 unconfirmed.Add(fullName);
+                if (result.Failed)
+                {
+                    unread.Add(fullName);
+                }
             }
         }
 
@@ -214,10 +222,11 @@ public sealed class DlqScanner
         // Unconfirmed = entities whose peek could not be trusted, plus stored entities the listing did not
         // vouch for. Either way their rows were left exactly as they were.
         return new NamespaceScanResult(
-            ScanOutcome.Scanned, examined, totalNew, gone + resolvedInEntities + reconciled, Math.Max(unconfirmed.Count, unconfirmedRows));
+            ScanOutcome.Scanned, examined, totalNew, gone + resolvedInEntities + reconciled, Math.Max(unconfirmed.Count, unconfirmedRows), Unread: unread);
     }
 
-    private sealed record EntityScan(int NewCount, int LiveCount, bool Complete, int Resolved = 0);
+    // Failed: nothing could be read (the first peek failed or threw) — unlike a sample, which read something and cannot prove the rest.
+    private sealed record EntityScan(int NewCount, int LiveCount, bool Complete, int Resolved = 0, bool Failed = false);
 
     private async Task<EntityScan> ScanEntityAsync(
         IMessageReceiver receiver, Namespace ns, string entityName, string? topicName,
@@ -255,7 +264,7 @@ public sealed class DlqScanner
 
                     if (batch == 0)
                     {
-                        return new EntityScan(0, 0, Complete: false);
+                        return new EntityScan(0, 0, Complete: false, Failed: true);
                     }
 
                     complete = false; // saw some, not all — keep what was seen, conclude nothing about the rest
@@ -389,7 +398,7 @@ public sealed class DlqScanner
             _logger.LogWarning(ex, "Error scanning the dead-letter queue of {EntityName} in namespace {NamespaceId}",
                 LogRedactor.SanitiseForLog(fullName), ns.Id);
             _db.ChangeTracker.Clear();
-            return new EntityScan(0, 0, Complete: false);
+            return new EntityScan(0, 0, Complete: false, Failed: true);
         }
 #pragma warning restore CA1031
     }
