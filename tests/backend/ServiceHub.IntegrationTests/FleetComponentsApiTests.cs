@@ -127,4 +127,44 @@ public sealed class FleetComponentsApiTests
         (await service.GetAsync(owner, allowed, null, default)).Components.Should().OnlyContain(c => c.NamespaceId == azure);
         (await service.GetOneAsync(owner, allowed, aws, "sqs", default)).Should().BeNull();
     }
+
+    [Fact]
+    public async Task A_look_that_found_nothing_reads_zero_with_its_time_and_never_looked_stays_null()
+    {
+        // 2026-12-04, live on AWS: after Look now the empty SNS subscriber queue still said "Not looked yet" beside a "Last look" time,
+        // because "looked" was inferred only from a recorded dead letter, and the time column was the read time, not the look.
+        var (host, _) = Host();
+        using var _h = host;
+        var aws = await DeadLettersApiTests.Connect(host.Client, "aws");
+
+        JsonElement Recorded(JsonElement c) => c.GetProperty("recorded");
+        var before = await Get(host.Client, $"/api/v1/fleet/components/{aws}/sns");
+        Recorded(before).GetProperty("messages").ValueKind.Should().Be(JsonValueKind.Null);
+        Recorded(before).GetProperty("atUtc").ValueKind.Should().Be(JsonValueKind.Null);
+
+        var lookedAt = new DateTimeOffset(2026, 12, 4, 11, 58, 58, TimeSpan.Zero);
+        using (var scope = host.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ServiceHubDbContext>();
+            var owner = (await db.Namespaces.FindAsync(aws))!.OwnerId;
+            db.AuditLogs.Add(new AuditLog
+            {
+                Id = Guid.NewGuid(), Timestamp = lookedAt, OwnerId = owner, UserIdentity = "test", NamespaceId = aws,
+                Action = ServiceHub.Core.Constants.AuditActions.DeadLettersLook, Outcome = ServiceHub.Core.Constants.AuditActions.Success,
+            });
+            db.AuditLogs.Add(new AuditLog
+            {
+                Id = Guid.NewGuid(), Timestamp = lookedAt.AddMinutes(5), OwnerId = owner, UserIdentity = "test", NamespaceId = aws,
+                Action = ServiceHub.Core.Constants.AuditActions.DeadLettersLook, Outcome = ServiceHub.Core.Constants.AuditActions.Failure,
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var after = await Get(host.Client, $"/api/v1/fleet/components/{aws}/sns");
+        Recorded(after).GetProperty("messages").GetInt32().Should().Be(0);
+        Recorded(after).GetProperty("atUtc").GetDateTimeOffset().Should().Be(lookedAt, "a failed look is not a look");
+        var entity = after.GetProperty("entities").EnumerateArray().Single();
+        Recorded(entity).GetProperty("messages").GetInt32().Should().Be(0);
+        Recorded(entity).GetProperty("atUtc").GetDateTimeOffset().Should().Be(lookedAt);
+    }
 }

@@ -175,7 +175,10 @@ describe('the Dead-letter messages tab (unit D3)', () => {
     expect(await screen.findByRole('heading', { name: 'Recorded dead-letter messages (showing 1 of 200)' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Look now' })).toBeInTheDocument()
     expect(screen.getAllByRole('note').some((n) => /what ServiceHub recorded when you last looked/.test(n.textContent ?? ''))).toBe(true)
-    expect(within(screen.getByRole('table')).getByText('Recorded', { selector: 'td span' })).toBeInTheDocument()
+    const chip = within(screen.getByRole('table')).getByText('Recorded', { selector: 'td span' })
+    expect(chip).toBeInTheDocument()
+    // The cell breaks anywhere (long ids); the state chip must not: live on AWS at 1366 it read "Recorde / d" (2026-12-04).
+    expect(chip.className).toContain('[overflow-wrap:normal]')
   })
 
   it('empty states say which kind of empty it is', async () => {

@@ -21,6 +21,7 @@ import { entityLabel } from '../lib/entityRows'
 import { recoveryWindows } from '../lib/words'
 import { Th } from '../components/Tip'
 import { Tip } from '../components/Tip'
+import { overlayHref } from '../lib/overlayHref'
 
 const td = 'px-3 py-2.5 align-top text-sm'
 const field = 'rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-1.5 text-sm'
@@ -41,7 +42,7 @@ const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 export default function LedgerPage() {
   const scope = parseScope(useParams().cloud)
   const cloud = cloudOf(scope)
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   const client = useQueryClient()
   const [params, setParams] = useSearchParams()
   const [pageSize, setPageSize] = usePageSize()
@@ -81,7 +82,7 @@ export default function LedgerPage() {
   const rows = ledger.data?.items ?? []
   const now = new Date()
   const filtering = !!state || !!by || !!namespaceId
-  const entryLinks: EntryLinks = { message: (id) => `${pathname}?dialog=message&id=${id}`, replay: (id) => `${pathname}?dialog=replay&id=${id}` }
+  const entryLinks: EntryLinks = { message: (id) => overlayHref(pathname, search, `dialog=message&id=${id}`), replay: (id) => overlayHref(pathname, search, `dialog=replay&id=${id}`) }
   const tabs: { id: Tab; label: string; n: number | undefined }[] = [
     { id: 'all', label: 'All', n: summary.data?.total }, { id: 'waiting', label: 'Waiting', n: waiting.data ? needsPerson.length : undefined }, { id: 'watching', label: 'Watching', n: summary.data ? countOf('Observing') : undefined },
   ]
@@ -146,7 +147,7 @@ export default function LedgerPage() {
                             <td className={td}>{hand ? 'Handed to a person' : 'Waiting for approval'}</td>
                             <td className={`${td} max-w-sm`}>{i.reason}</td>
                             <td className={td}>{hand || may.allowed
-                              ? <Link to={`${pathname}?${hand ? 'panel=hand-off' : 'dialog=review'}&entry=${id}`} className="rounded-lg border border-[var(--color-border)] px-3 py-1.5 text-xs font-semibold text-[var(--color-primary-700)]">{hand ? 'View' : 'Review'}</Link>
+                              ? <Link to={overlayHref(pathname, search, `${hand ? 'panel=hand-off' : 'dialog=review'}&entry=${id}`)} className="rounded-lg border border-[var(--color-border)] px-3 py-1.5 text-xs font-semibold text-[var(--color-primary-700)]">{hand ? 'View' : 'Review'}</Link>
                               : <span title={may.reason ?? undefined} className="text-xs text-[var(--color-text-muted)]">Needs an Approver</span>}</td>
                           </tr>
                         )

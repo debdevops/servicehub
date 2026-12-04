@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Eye, Loader2, TriangleAlert } from 'lucide-react'
 import { lookNowReason } from '../../../content/capabilities'
 import { useLookAtDeadLetters } from '../../../hooks/useDeadLetters'
+import { lookResultText } from '../../lib/lookWords'
 import { toProblem } from '../../../lib/api/client'
 import type { Me } from '../../../lib/api/identity'
 import type { CloudProvider } from '../../../lib/api/namespaces'
@@ -40,7 +41,7 @@ export function NotWatchedNotice({ cloudName, provider, namespaceIds, me, onLook
         {look.isError && <span className="ml-1 font-semibold text-red-700"> {toProblem(look.error).message}</span>}
         {look.isSuccess && (
           <span className="ml-1 font-semibold">
-            {look.data.failed > 0 ? ` ${look.data.failed} could not be read.` : ` Looked: ${look.data.newMessages} new.`}
+            {' '}{lookResultText(look.data)}
           </span>
         )}
       </p>

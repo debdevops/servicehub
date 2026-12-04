@@ -17,7 +17,9 @@ import { useOwnerWords } from '../lib/ownerWords'
 import { roleWords } from '../lib/words'
 import { Th, ThHidden } from '../components/Tip'
 import { Tip } from '../components/Tip'
+import { pendingTotals } from '../lib/pendingTotals'
 import { camelBreaks } from '../lib/camelBreaks'
+import { overlayHref } from '../lib/overlayHref'
 
 // Narrow padding and long names that may break anywhere: the columns have to fit a 1280 px window without a side-scroll.
 const td = 'px-2 py-2.5 align-top text-sm'
@@ -36,7 +38,7 @@ const isApproval = (i: PendingWorkItem) => i.kind === 'approval'
 export default function ApprovalsPage() {
   const scope = parseScope(useParams().cloud)
   const cloud = cloudOf(scope)
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   const client = useQueryClient()
   const pending = usePendingWork(cloud ? { provider: cloud } : {})
   const coverage = useCoverage()
@@ -59,7 +61,7 @@ export default function ApprovalsPage() {
   const tooMany = chosen.length > MAX_REVIEW
   const allTicked = items.length > 0 && chosen.length === items.length
   const toggle = (id: string) => setTicked((t) => { const n = new Set(t); if (n.has(id)) n.delete(id); else n.add(id); return n })
-  const reviewSelected = `${pathname}?dialog=review&entries=${chosen.map((i) => encodeURIComponent(idOf(i))).join(',')}`
+  const reviewSelected = overlayHref(pathname, search, `dialog=review&entries=${chosen.map((i) => encodeURIComponent(idOf(i))).join(',')}`)
 
   const generalMay = permission(me.data, 'Approver', 'approve or decline a replay', { recover: true })
   const role = roleWords(me.data)
@@ -67,7 +69,7 @@ export default function ApprovalsPage() {
 
   return (
     <div className="space-y-4 px-6 py-5">
-      <ToolPageHeader scope={scope} title="Pending approvals" count={pending.data ? items.length : null} updatedAtMs={pending.dataUpdatedAt}
+      <ToolPageHeader scope={scope} title="Pending approvals" count={pending.data ? pendingTotals(pending.data).approvals : null} updatedAtMs={pending.dataUpdatedAt}
         onRefresh={() => void client.invalidateQueries({ queryKey: ['pending-work'] })}
         lookingAt="Replays the Agent prepared and is holding until a person says yes or no." />
 
@@ -85,9 +87,9 @@ export default function ApprovalsPage() {
         <p role="status" className="text-sm text-[var(--color-text-muted)]">Loading…</p>
       ) : (
         <>
-          {pending.data.total > pending.data.items.length && (
+          {pendingTotals(pending.data).capped && (
             <p role="status" className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-900">
-              Showing the first {pending.data.items.length} of {pending.data.total} waiting. Answer some and the rest appear.
+              Showing the first {items.length.toLocaleString('en-US')} of {pendingTotals(pending.data).approvals.toLocaleString('en-US')} waiting. Answer some and the rest appear.
             </p>
           )}
           <section aria-labelledby="waiting-title" className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]">
@@ -134,7 +136,7 @@ export default function ApprovalsPage() {
                           <td data-label="Owner" className={`${td} ${wrap}`}>{ownerOf(i.namespaceId)}</td>
                           <td className={td}>
                             {may.allowed
-                              ? <Link to={`${pathname}?dialog=review&entry=${encodeURIComponent(id)}`} className="rounded-lg border border-[var(--color-border)] px-3 py-1.5 text-xs font-semibold text-[var(--color-primary-700)] hover:bg-[var(--color-primary-50)]">Review</Link>
+                              ? <Link to={overlayHref(pathname, search, `dialog=review&entry=${encodeURIComponent(id)}`)} className="rounded-lg border border-[var(--color-border)] px-3 py-1.5 text-xs font-semibold text-[var(--color-primary-700)] hover:bg-[var(--color-primary-50)]">Review</Link>
                               : <span title={may.reason ?? undefined} className="text-xs text-[var(--color-text-muted)]">Needs an Approver</span>}
                           </td>
                         </tr>

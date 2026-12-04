@@ -7,6 +7,7 @@ import { permission } from '../../../lib/permissions'
 import { entityLabel } from '../../lib/entityRows'
 import { Th } from '../Tip'
 import { Tip } from '../Tip'
+import { overlayHref } from '../../lib/overlayHref'
 
 const PREVIEW = 5
 
@@ -18,7 +19,7 @@ const td = 'px-3 py-2.5 align-top text-sm'
  * from the same pending-work read the Home table uses, so the two never tell different stories.
  */
 export function MessagesPreview({ namespaceId, watched, me, tabHref }: { namespaceId: string; watched: boolean; me: Me | undefined; tabHref: string }) {
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   const list = useDeadLetters({ namespaceId, status: 'active', page: 1, pageSize: PREVIEW })
   const pending = usePendingWork({ namespaceId })
   const waiting = new Map((pending.data?.items ?? []).filter((i) => i.dlqMessageId !== null).map((i) => [i.dlqMessageId as number, i]))
@@ -52,7 +53,7 @@ export function MessagesPreview({ namespaceId, watched, me, tabHref }: { namespa
                 const hand = held?.kind === 'unresolved'
                 const may = permission(me, 'Approver', 'approve or decline a replay', { recover: true, namespaceId })
                 const state = held ? (hand ? { text: 'Handed to a person', cls: 'bg-amber-50 text-amber-800' } : { text: 'Waiting for approval', cls: 'bg-red-50 text-red-700' }) : { text: watched ? 'In dead-letter' : 'Recorded', cls: 'bg-slate-100 text-slate-700' }
-                const open = held ? `${pathname}?${hand ? 'panel=hand-off' : 'dialog=review'}&entry=${encodeURIComponent(held.entryId ?? held.id)}` : `${pathname}?dialog=message&id=${m.id}`
+                const open = held ? overlayHref(pathname, search, `${hand ? 'panel=hand-off' : 'dialog=review'}&entry=${encodeURIComponent(held.entryId ?? held.id)}`) : overlayHref(pathname, search, `dialog=message&id=${m.id}`)
                 return (
                   <tr key={m.id} className="border-t border-[var(--color-border)]">
                     <td className={`${td} font-mono text-xs`}>{m.messageId}</td>
@@ -60,7 +61,7 @@ export function MessagesPreview({ namespaceId, watched, me, tabHref }: { namespa
                     <td className={td}>{m.deadLetterReason ?? '—'}</td>
                     <td className={td}>{m.deliveryCount}</td>
                     <td className={td}>{formatWhen(m.detectedAtUtc, now)}</td>
-                    <td className={td}><span className={`inline-block rounded-md px-2 py-0.5 text-xs font-semibold ${state.cls}`}>{state.text}</span></td>
+                    <td className={td}><span className={`inline-block rounded-md px-2 py-0.5 text-xs font-semibold [overflow-wrap:normal] ${state.cls}`}>{state.text}</span></td>
                     <td className={td}>
                       {held && !hand && !may.allowed
                         ? <span title={may.reason ?? undefined} className="text-xs text-[var(--color-text-muted)]">Needs an Approver</span>

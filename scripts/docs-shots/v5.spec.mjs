@@ -19,7 +19,7 @@ const page = await ctx.newPage()
 const failures = []
 // Real identifiers never reach a documentation picture: a Google project id and any 12-digit AWS account id are replaced in the page text before every shot.
 await page.addInitScript(() => {
-  const scrub = (n) => { if (n.nodeType === 3) { const t = n.nodeValue.replace(/servicehub-\d{6}/g, 'my-gcp-project').replace(/\b\d{12}\b/g, '123456789012'); if (t !== n.nodeValue) n.nodeValue = t } else n.childNodes.forEach(scrub) }
+  const scrub = (n) => { if (n.nodeType === 3) { const t = n.nodeValue.replace(/servicehub-\d{6}/g, 'my-gcp-project').replace(/projects\/\d{6,}/g, 'projects/123456789012').replace(/\/subscriptions\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, '/subscriptions/00000000-0000-0000-0000-000000000000').replace(/\b\d{12}\b/g, '123456789012'); if (t !== n.nodeValue) n.nodeValue = t } else n.childNodes.forEach(scrub) }
   new MutationObserver(() => scrub(document.body ?? document)).observe(document, { childList: true, subtree: true, characterData: true })
 })
 

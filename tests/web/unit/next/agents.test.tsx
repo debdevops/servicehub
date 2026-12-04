@@ -98,7 +98,7 @@ describe('Agents (unit E8)', () => {
     await user.click(await screen.findByRole('button', { name: 'View Auto Replay' }))
     expect(router.state.location.search).toBe('?agent=auto-replay')
     const detail = await screen.findByRole('complementary', { name: 'Auto Replay details' })
-    expect(within(detail).getByRole('link', { name: 'Everything it did, in the Ledger ›' })).toHaveAttribute('href', '/azure/ledger')
+    expect(within(detail).getByRole('link', { name: 'Everything it did, in the evidence ledger ›' })).toHaveAttribute('href', '/azure/ledger')
   })
 
   describe('Resume lives on this page, for Admins (owner decision 2026-10-19)', () => {

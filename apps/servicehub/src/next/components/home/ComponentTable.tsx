@@ -3,13 +3,12 @@ import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import type { ConnectedComponent } from '../../../lib/api/components'
 import type { CloudKind } from '../../../lib/api/coverage'
-import { formatWhen } from '../../../lib/format'
 import { nextEntry, nextHref } from '../../nav/navigation'
 import { Pager } from '../../../components/ui/Pager'
 import { useComponentSource } from '../../../hooks/useComponentSource'
 import { useSetComponent } from '../../../hooks/useComponentEnablement'
 import { usePagedList } from '../../../hooks/usePagedList'
-import { countWords, recordedWords } from '../../lib/words'
+import { countWords, recordedWords, whenWords } from '../../lib/words'
 import { Th, ThHidden } from '../Tip'
 import { Tip } from '../Tip'
 
@@ -52,7 +51,7 @@ function EntityTable({ component: c, showRecorded, now, detail }: {
               <td className={td}>{e.noStoreReason ?? countWords(e.deadLetters)}</td>
               {showRecorded && <td className={td}>{recordedWords(e.recorded)}</td>}
               <td className={`${td} font-semibold`}>{e.needsYou}</td>
-              <td className={td}>{e.observedAtUtc ? formatWhen(e.observedAtUtc, now) : '—'}</td>
+              <td className={td}>{whenWords(showRecorded ? e.recorded?.atUtc : e.observedAtUtc, showRecorded, now)}</td>
               <td className={td}><Link to={detail(c, e.name)} className="text-xs font-semibold text-[var(--color-primary-700)]" aria-label={`View ${e.name}`}>View</Link></td>
             </tr>
           ))}
@@ -152,7 +151,7 @@ export function ComponentTable({ components, cloudName, canConnect = true, lookN
                     <td className={td}>{countWords(c.deadLetters)}</td>
                     {showRecorded && <td className={td}>{recordedWords(c.recorded)}</td>}
                     <td className={`${td} font-semibold ${c.needsYou > 0 ? 'text-red-700' : ''}`}>{c.needsYou}</td>
-                    <td className={td}>{c.observedAtUtc ? formatWhen(c.observedAtUtc, now) : '—'}</td>
+                    <td className={td}>{whenWords(showRecorded ? c.recorded?.atUtc : c.observedAtUtc, showRecorded, now)}</td>
                     <td className={td}>
                       <div className="flex items-center gap-1">
                         <Link to={detail(c)} className="rounded-lg border border-[var(--color-border)] px-3 py-1.5 text-xs font-semibold text-[var(--color-primary-700)] hover:bg-[var(--color-primary-50)]" aria-label={`View ${c.name} ${c.componentName}`}>View</Link>

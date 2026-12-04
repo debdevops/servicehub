@@ -9,7 +9,8 @@ namespace ServiceHub.Core.Interfaces;
 /// </summary>
 public interface IPendingWorkService
 {
-    /// <summary>The pending work the caller may see, most urgent first, narrowed to a cloud / namespace / environment.</summary>
+    /// <summary>The pending work the caller may see, most urgent first, narrowed to a cloud / namespace / environment. At most <paramref name="limit"/> items
+    /// (<c>int.MaxValue</c> for every one, to count); a response is capped by its controller, not here.</summary>
     Task<PendingWorkPage> ListAsync(PendingWorkScope scope, int limit, CancellationToken cancellationToken);
 }
 

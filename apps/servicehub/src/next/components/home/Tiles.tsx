@@ -38,11 +38,10 @@ export function Tiles({ totals, observedAtUtc, cloudName, reachable }: { totals:
           Across {first.components} {first.components === 1 ? 'component' : 'components'}
           {first.recorded !== null && ` · ${n(first.recorded)} recorded at last look`}
         </p>
-        {observedAtUtc && (
-          <p className={small}>
-            {first.label === 'Dead letters recorded' ? 'At your last look' : `Reported by ${cloudName}`}, {formatWhen(observedAtUtc, now)}
-          </p>
-        )}
+        {/* "At your last look" is the look's own time, never the time this page was read (which once read "last look, 17:40" for a look at 17:11). */}
+        {first.label === 'Dead letters recorded'
+          ? first.lookedAtUtc && <p className={small}>At your last look, {formatWhen(first.lookedAtUtc, now)}</p>
+          : observedAtUtc && <p className={small}>Reported by {cloudName}, {formatWhen(observedAtUtc, now)}</p>}
       </Tile>
       <Tile icon={<TriangleAlert className="h-5 w-5 text-red-600" />} tone="bg-red-50" card="border-red-100 bg-red-50/50" title="Needs your attention">
         <p className="text-3xl font-bold leading-tight" data-testid="tile-needs-you">{n(totals.needsYou)}</p>

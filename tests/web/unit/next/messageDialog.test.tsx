@@ -109,11 +109,22 @@ describe('the Message dialog (unit D3)', () => {
     expect(props).toHaveTextContent('Content typeapplication/json')
   })
 
+  it('opens Replay… on the same tab of the page, so Done returns to the list the person was in', async () => {
+    // Found live 2026-12-04: Message → Replay… dropped ?tab=dead-letters, and Done left the person on Overview.
+    open(url.replace('?', '?tab=dead-letters&'))
+    const link = await (await dialog()).findByRole('link', { name: 'Replay…' })
+    const q = new URL(link.getAttribute('href')!, 'http://x').searchParams
+    expect(q.get('tab')).toBe('dead-letters')
+    expect(q.get('dialog')).toBe('replay')
+  })
+
   it('keeps Replay… on screen: its bar sticks to the bottom of the window instead of sitting below a long body', async () => {
     // Found live 2026-11-22: with a real body the Replay button was 1,700 px down and a person had to scroll the window to find it.
     open(url)
     const link = await (await dialog()).findByRole('link', { name: 'Replay…' })
-    expect(link.parentElement!.className).toMatch(/\bsticky\b.*\bbottom-0\b/)
+    // -bottom-4 cancels the window body's 1rem bottom padding: at bottom-0 the bar stuck 16 px above the edge and body text showed
+    // beneath Replay… and Close (seen live 2026-12-04).
+    expect(link.parentElement!.className).toMatch(/\bsticky\b.*(^|\s)-bottom-4\b/)
   })
 
   it('has Body, Properties and History tabs, and the body is the stored text', async () => {

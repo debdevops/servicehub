@@ -19,9 +19,9 @@ export function HeaderStatus() {
   const me = useMe()
   const agents = useAgents()
   const stop = useStopState()
-  const agent = agentState(agents.isError ? undefined : agents.data)
-  const role = me.isError ? 'unknown' : roleWords(me.data)
   const on = stop.kind === 'on' || stop.kind === 'unreadable'
+  const agent = agentState(agents.isError ? undefined : agents.data, stop.kind === 'on')
+  const role = me.isError ? 'unknown' : roleWords(me.data)
 
   return (
     <div className="ml-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-2">

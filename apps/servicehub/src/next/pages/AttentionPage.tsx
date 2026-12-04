@@ -12,6 +12,7 @@ import { AttentionTable, type AttentionTab } from '../components/home/AttentionT
 import { cloudLabel, cloudOf, parseScope } from '../lib/clouds'
 import { familyWords } from '../lib/words'
 import { StatTile as Tile } from '../components/StatTile'
+import { pendingTotals } from '../lib/pendingTotals'
 import { Tip } from '../components/Tip'
 
 const typeOf = (i: PendingWorkItem) => i.type ?? (i.kind === 'unresolved' ? 'handOff' : 'approval')
@@ -62,13 +63,16 @@ export default function AttentionPage() {
     (now.getTime() - new Date(i.since).getTime()) / 3_600_000 >= age.hours)
   const filtered = component !== '' || family !== '' || age.hours > 0
 
-  const approvals = shown.filter((i) => typeOf(i) === 'approval').length
+  // Unfiltered, the tiles count every waiting item, not only the first 500 the list carries (hand-offs always fit; the rest are approvals).
+  const totals = pending.data ? pendingTotals(pending.data) : null
+  const exact = !filtered && totals !== null
+  const approvals = exact ? totals.approvals : shown.filter((i) => typeOf(i) === 'approval').length
   const handOffs = shown.filter((i) => typeOf(i) === 'handOff').length
   const oldest = shown.reduce<PendingWorkItem | null>((o, i) => (o === null || i.since < o.since ? i : o), null)
 
   return (
     <div className="space-y-4 px-6 py-5">
-      <ToolPageHeader scope={scope} title="Needs your attention" count={pending.data ? mine.length : null} updatedAtMs={pending.dataUpdatedAt}
+      <ToolPageHeader scope={scope} title="Needs your attention" count={pending.data ? pendingTotals(pending.data).needsAPerson : null} updatedAtMs={pending.dataUpdatedAt}
         onRefresh={() => void client.invalidateQueries({ queryKey: ['pending-work'] })}
         lookingAt={`Everything ${scope === 'all' ? 'on every connected cloud' : `on ${scopeName}`} that is waiting for a person: replays the Agent is holding, and items ServiceHub handed off.`} />
 
@@ -79,12 +83,18 @@ export default function AttentionPage() {
       ) : (
         <>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <Tile icon={<TriangleAlert className="h-5 w-5 text-red-600" aria-hidden="true" />} title="Needs your attention" value={String(shown.length)} note="Approvals + hand-offs to a person" />
+            <Tile icon={<TriangleAlert className="h-5 w-5 text-red-600" aria-hidden="true" />} title="Needs your attention" value={String(exact ? totals.needsAPerson : shown.length)} note="Approvals + hand-offs to a person" />
             <Tile icon={<ShieldCheck className="h-5 w-5 text-[var(--color-primary-700)]" aria-hidden="true" />} title="Approvals" value={String(approvals)} note="The Agent stopped and asked" />
             <Tile icon={<Hand className="h-5 w-5 text-amber-700" aria-hidden="true" />} title="Hand-offs" value={String(handOffs)} note="ServiceHub stopped; a person decides" />
             <Tile icon={<Hourglass className="h-5 w-5 text-[var(--color-text-muted)]" aria-hidden="true" />} title="Oldest" value={oldest ? formatAge(oldest.since, now) : '—'}
               note={oldest ? `${oldest.dlqMessageId !== null ? `#${oldest.dlqMessageId}` : 'Item'} on ${oldest.entity ?? 'unknown entity'}` : 'Nothing is waiting'} />
           </div>
+
+          {totals?.capped && (
+            <p className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-muted)] px-4 py-2 text-sm">
+              The list below holds the first {mine.length.toLocaleString('en-US')} of {totals.needsAPerson.toLocaleString('en-US')} waiting{filtered ? ', and the filters and tiles apply to those' : ''}. Answer some and the rest appear.
+            </p>
+          )}
 
           <div className="flex flex-wrap items-center gap-3" role="group" aria-label="Filters">
             <Filter label="Component" value={component} onChange={(v) => set('component', v)} all="all">

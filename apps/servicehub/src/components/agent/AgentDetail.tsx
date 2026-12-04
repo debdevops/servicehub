@@ -113,7 +113,7 @@ export function Detail({ agent, onPause, pausing, notAllowed, links, resume, win
           </ul>
           {activity.data?.cyclesSinceUtc && <p className="mt-1 text-xs text-[var(--color-text-muted)]">Cycles shown are those since the server last started.</p>}
         </section>
-        {agent.canAct && <Link to={links ? links.ledger : '/advanced/ledger'} className="inline-block font-semibold text-[var(--color-primary-700)] hover:underline">Everything it did, in the Ledger ›</Link>}
+        {agent.canAct && <Link to={links ? links.ledger : '/advanced/ledger'} className="inline-block font-semibold text-[var(--color-primary-700)] hover:underline">Everything it did, in the evidence ledger ›</Link>}
       </div>
     </aside>
   )

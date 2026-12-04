@@ -10,6 +10,7 @@ import { formatWhen } from '../../lib/format'
 import { permission } from '../../lib/permissions'
 import type { NextOverlayBodyProps } from './registry'
 import { Tip } from '../components/Tip'
+import { byWords } from '../lib/words'
 
 type Tone = 'stops' | 'maybe' | 'stays'
 const what: readonly { tone: Tone; title: string; note: string }[] = [
@@ -51,7 +52,7 @@ export default function EmergencyStopDialog({ close }: NextOverlayBodyProps) {
     <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (reason.trim() && confirm.trim() === word && may.allowed) submit() }}>
       {on ? (
         <p className="rounded-xl border border-red-300 bg-red-50 px-3.5 py-2.5 text-sm text-red-900">
-          <b>Emergency stop is on</b> since {stop.data?.at ? formatWhen(stop.data.at, new Date()) : '—'}{stop.data?.by ? `, by ${stop.data.by}` : ''}{stop.data?.reason ? ` — “${stop.data.reason}”` : ''}.
+          <b>Emergency stop is on</b> since {stop.data?.at ? formatWhen(stop.data.at, new Date()) : '—'}{stop.data?.by ? `, ${byWords(stop.data.by)}` : ''}{stop.data?.reason ? ` — “${stop.data.reason}”` : ''}.
           Turning it off hands automatic authority back, so it is as deliberate as turning it on.
         </p>
       ) : (

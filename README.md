@@ -105,12 +105,12 @@ A menu on the left, the page on the right, and the cloud you are looking at in t
 
 ### Videos
 
-Recorded on ServiceHub 5.0.0 against real development clouds, with captions. The **short** clip (about 2 minutes) shows the problem and the core loop: list, detail, replay preview, proof afterwards, and how the Agent earns trust. The **full** clip (about 6 minutes) shows every component and screen for that cloud.
+Recorded on ServiceHub 5.0.0 against real development clouds, with captions. The **short** clip (about 2 minutes) shows the problem and the core loop: list, detail, replay preview, proof afterwards, and how the Agent earns trust. The **full** clip (six to eight minutes) shows every component and screen for that cloud. All clips are 1920×1080.
 
 | Azure | AWS | Google Cloud |
 |:---:|:---:|:---:|
 | [![Azure short clip](docs/media/azure-short.gif)](docs/media/azure-short.mp4) | [![AWS short clip](docs/media/aws-short.gif)](docs/media/aws-short.mp4) | [![Google Cloud short clip](docs/media/gcp-short.gif)](docs/media/gcp-short.mp4) |
-| [▶ Short, 1:39](docs/media/azure-short.mp4) · [▶ Full, 6:35](docs/media/azure-full.mp4) | [▶ Short, 1:56](docs/media/aws-short.mp4) · [▶ Full, 6:22](docs/media/aws-full.mp4) | [▶ Short, 1:53](docs/media/gcp-short.mp4) · [▶ Full, 6:26](docs/media/gcp-full.mp4) |
+| [▶ Short, 1:40](docs/media/azure-short.mp4) · [▶ Full, 6:55](docs/media/azure-full.mp4) | [▶ Short, 1:58](docs/media/aws-short.mp4) · [▶ Full, 6:23](docs/media/aws-full.mp4) | [▶ Short, 1:53](docs/media/gcp-short.mp4) · [▶ Full, 7:34](docs/media/gcp-full.mp4) |
 
 ## What it covers
 

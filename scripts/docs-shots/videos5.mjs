@@ -1,4 +1,4 @@
-// 5.0.0 walkthrough videos, one set per cloud, recorded from the real app on localhost (Playwright video): a visible cursor and a caption bar,
+// 5.0.0 walkthrough videos, one set per cloud, recorded from the real app on localhost (Chrome screencast, 1920x1080): a visible cursor and a caption bar,
 // so they read with the sound off.
 //   MODE=short  about 1.5 minutes, for a person who works in this cloud and has never seen ServiceHub: where the pain is (a count, not a story;
 //               replaying blind; nobody knows if it worked; the same failure again and again) and what ServiceHub gives (the message list,
@@ -40,7 +40,11 @@ const ns = nsList.find((n) => n.provider === CLOUD && n.authType !== 'defaultAzu
 if (!ns) throw new Error(`no ${CLOUD} connection registered`)
 const DETAIL = `/${CLOUD}/c/${C.key}/${ns.id}`
 
-const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 }, recordVideo: { dir: RAW, size: { width: 1366, height: 768 } } })
+// Recorded from Chrome's own screencast, not Playwright's video: a 1440x810 page at 4/3 device pixels gives sharp 1920x1080 frames
+// (Playwright's recorder is VP8 at about 1 Mbit/s, which smears small text). Each frame is saved as a high-quality JPEG with its time;
+// build-videos5.sh turns them into a constant-rate H.264 file.
+const VIEW = { width: 1440, height: 810 }
+const ctx = await browser.newContext({ viewport: VIEW, deviceScaleFactor: 4 / 3 })
 // A recorded video has no cursor and no captions, so draw both inside the page (they survive navigations).
 await ctx.addInitScript(() => {
   const mount = () => {
@@ -76,12 +80,24 @@ await ctx.addInitScript(() => {
   const again = new MutationObserver(mount); again.observe(document.documentElement, { childList: true })
 })
 
-// A Google project id and any 12-digit account id are replaced in the page text, so a recording never shows a real identifier.
+// A Google project id and project number, an Azure subscription id and any 12-digit account id are replaced in the page text, so a recording
+// never shows a real identifier (the Workflows page showed `projects/<13-digit number>/…`, found 2026-12-04).
 await ctx.addInitScript(() => {
-  const scrub = (n) => { if (n.nodeType === 3) { const t = n.nodeValue.replace(/servicehub-\d{6}/g, 'my-gcp-project').replace(/\b\d{12}\b/g, '123456789012'); if (t !== n.nodeValue) n.nodeValue = t } else n.childNodes.forEach(scrub) }
+  const scrub = (n) => { if (n.nodeType === 3) { const t = n.nodeValue.replace(/servicehub-\d{6}/g, 'my-gcp-project').replace(/projects\/\d{6,}/g, 'projects/123456789012').replace(/\/subscriptions\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, '/subscriptions/00000000-0000-0000-0000-000000000000').replace(/\b\d{12}\b/g, '123456789012'); if (t !== n.nodeValue) n.nodeValue = t } else n.childNodes.forEach(scrub) }
   new MutationObserver(() => scrub(document.body ?? document)).observe(document, { childList: true, subtree: true, characterData: true })
 })
 const page = await ctx.newPage()
+const FRAMES = path.join(RAW, `${CLOUD}-${MODE}.frames`)
+fs.rmSync(FRAMES, { recursive: true, force: true }); fs.mkdirSync(FRAMES, { recursive: true })
+const frames = []
+const cdp = await ctx.newCDPSession(page)
+cdp.on('Page.screencastFrame', ({ data, metadata, sessionId }) => {
+  const file = `${String(frames.length).padStart(6, '0')}.jpg`
+  fs.writeFileSync(path.join(FRAMES, file), Buffer.from(data, 'base64'))
+  frames.push([file, metadata.timestamp])
+  cdp.send('Page.screencastFrameAck', { sessionId }).catch(() => {})
+})
+await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 95, maxWidth: 1920, maxHeight: 1080, everyNthFrame: 1 })
 const PACE = Number(process.env.PACE || (SHORT ? 0.75 : 0.8))
 const wait = (ms) => page.waitForTimeout(ms >= 1500 ? Math.round(ms * PACE) : ms)
 const t0 = Date.now()
@@ -276,8 +292,15 @@ try {
       await go(`${DETAIL}?tab=dead-letters`, 6500)
       await cap('Many', 'Many at once: tick the messages you want', 'then Replay selected, which opens the same preview')
       const boxes = page.locator('tbody input[type=checkbox]:not([disabled])')
-      for (let i = 0; i < 4; i++) await click(boxes.nth(i))
-      await click(page.getByText('Replay selected…').first()); await wait(4000)
+      // A message waiting for approval has no box (it is answered in Review). When every row on the page is held, the same preview
+      // opens from "Replay all N…" instead (found 2026-12-04 on Google, where 327 of 330 were held).
+      const tickable = Math.min(4, await boxes.count())
+      if (tickable > 0) {
+        for (let i = 0; i < tickable; i++) await click(boxes.nth(i))
+        await click(page.getByText('Replay selected…').first()); await wait(4000)
+      } else {
+        await click(page.getByRole('link', { name: /^Replay (all|first) / }).first()); await wait(4000)
+      }
       await cap('Preview', 'Bulk preview: how many, how they failed, what a check holds back', 'nothing has run. Cancel closes it.')
       await dlgScroll(400); await wait(4400)
       await click(dlg().getByRole('button', { name: 'Cancel' }).first()); await wait(900)
@@ -391,12 +414,22 @@ try {
   }
   await uncap()
 } finally {
-  const v = page.video()
+  await cdp.send('Page.stopScreencast').catch(() => {})
   await ctx.close()
-  const out = await v.path()
-  const dest = path.join(RAW, `${CLOUD}-${MODE}.webm`)
-  fs.renameSync(out, dest)
-  console.log('recorded', dest)
+  // Frames arrive only when the screen changes; each one is shown until the next. Time 0 is the script's own start (t0), which is
+  // what chapters.json and speed.json count from.
+  const start = t0 / 1000
+  const kept = frames.filter(([, ts]) => ts >= start - 0.5)
+  const lines = ['ffconcat version 1.0']
+  kept.forEach(([file, ts], i) => {
+    const next = i + 1 < kept.length ? kept[i + 1][1] : ts + 1
+    const from = i === 0 ? start : ts
+    lines.push(`file '${file}'`, `duration ${Math.max(0.001, next - from).toFixed(3)}`)
+  })
+  if (kept.length) lines.push(`file '${kept[kept.length - 1][0]}'`)
+  const list = path.join(FRAMES, 'frames.ffconcat')
+  fs.writeFileSync(list, lines.join('\n') + '\n')
+  console.log('recorded', kept.length, 'frames into', FRAMES)
   fs.writeFileSync(path.join(RAW, `${CLOUD}-${MODE}.chapters.json`), JSON.stringify(chapters))
   fs.writeFileSync(path.join(RAW, `${CLOUD}-${MODE}.speed.json`), JSON.stringify(speedups))
   await browser.close()

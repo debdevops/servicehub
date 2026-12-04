@@ -59,6 +59,15 @@ describe('Pending approvals (unit E2)', () => {
     await waitFor(() => expect(pendingApi.fetchPendingWork).toHaveBeenCalledWith({}))
   })
 
+  it('counts every waiting approval in its header when the list is capped, not the list length', async () => {
+    // 2026-12-04, live on Azure: the header said 500 (the response cap) while 545 waited.
+    const items = [handOff({ id: 'h1', entryId: 'h1', dlqMessageId: 42 }), ...Array.from({ length: 499 }, (_, n) => approval({ id: `a${n}`, entryId: `a${n}`, dlqMessageId: 100 + n }))]
+    vi.mocked(pendingApi.fetchPendingWork).mockResolvedValue({ ...page(items), total: 546 })
+    open('/azure/approvals')
+    expect(await screen.findByLabelText('545 waiting')).toBeInTheDocument()
+    expect(screen.getByText(/Showing the first 499 of 545 waiting/)).toBeInTheDocument()
+  })
+
   it('lists approvals only: a hand-off is not something to approve', async () => {
     open('/azure/approvals')
     expect(await screen.findByRole('heading', { name: 'Waiting for approval (2)' })).toBeInTheDocument()
@@ -73,7 +82,7 @@ describe('Pending approvals (unit E2)', () => {
     await user.click(await screen.findByLabelText('Select message 41'))
     await user.click(screen.getByLabelText('Select message 43'))
     await user.click(screen.getByRole('link', { name: 'Review 2 selected…' }))
-    expect(router.state.location.search).toBe('?dialog=review&entries=a1,a2')
+    expect(Object.fromEntries(new URLSearchParams(router.state.location.search))).toEqual({ dialog: 'review', entries: 'a1,a2' })
     await router.navigate('/azure/approvals')
     await user.click((await screen.findAllByRole('link', { name: 'Review' }))[0])
     expect(router.state.location.search).toBe('?dialog=review&entry=a1')

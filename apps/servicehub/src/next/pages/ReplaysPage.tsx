@@ -16,6 +16,7 @@ import { outcomeTone, recoveryWindows, type RecoveryWindowId } from '../lib/word
 import { Th } from '../components/Tip'
 import { StatTile as Tile } from '../components/StatTile'
 import { Tip } from '../components/Tip'
+import { overlayHref } from '../lib/overlayHref'
 
 const field = 'rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-1.5 text-sm'
 const td = 'px-3 py-2.5 align-top text-sm'
@@ -44,7 +45,7 @@ const words = [
 export default function ReplaysPage() {
   const scope = parseScope(useParams().cloud)
   const cloud = cloudOf(scope)
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   const client = useQueryClient()
   const [params, setParams] = useSearchParams()
   const [pageSize, setPageSize] = usePageSize()
@@ -138,7 +139,7 @@ export default function ReplaysPage() {
           </p>
         ) : (
           <ReplayTable items={items} caption="Messages put back" fmt={fmt} connection={(r) => nameOf.get(r.namespaceId) ?? '—'}
-            openHref={(r) => `${pathname}?dialog=message&id=${r.dlqMessageId}`} />
+            openHref={(r) => overlayHref(pathname, search, `dialog=message&id=${r.dlqMessageId}`)} />
         )}
         <Pager page={page} pageSize={pageSize} total={replays.data?.total ?? 0} filtered={filtering} onPage={(p) => change({ page: String(p) })} onPageSize={(n) => { setPageSize(n); change({}) }} label="replays" />
       </section>

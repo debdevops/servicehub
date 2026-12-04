@@ -135,6 +135,15 @@ public sealed class PendingWorkApiTests
         var items = page.GetProperty("items").EnumerateArray().ToList();
         page.GetProperty("total").GetInt32().Should().Be(505 + items.Count(i => i.GetProperty("kind").GetString() != "approval"));
         items.Count.Should().Be(500);
+        (await Json(await host.Client.GetAsync("/api/v1/pending-work?limit=100000"))).GetProperty("items").GetArrayLength()
+            .Should().Be(500, "one response never carries more than 500");
+        using (var counting = host.Services.CreateScope())
+        {
+            var owner = (await counting.ServiceProvider.GetRequiredService<ServiceHubDbContext>().Namespaces.FirstAsync()).OwnerId;
+            var every = await counting.ServiceProvider.GetRequiredService<IPendingWorkService>().ListAsync(new PendingWorkScope(owner, null), int.MaxValue, default);
+            every.Items.Count.Should().Be(every.Total, "an in-process count (Home tiles, menu badges) must see every item, not the response cap");
+        }
+
         var shown = page.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("entryId").GetGuid()).ToHashSet();
 
         using var scope = host.Services.CreateScope();

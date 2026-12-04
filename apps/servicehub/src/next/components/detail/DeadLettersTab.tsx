@@ -170,7 +170,7 @@ export function DeadLettersTab({ component: c, me }: { component: ConnectedCompo
                       <td className={td}>{m.deliveryCount}</td>
                       <td className={td}>{formatWhen(m.enqueuedTimeUtc, now)}</td>
                       <td className={td}>{formatWhen(m.detectedAtUtc, now)}</td>
-                      <td className={td}><span className={`inline-block rounded-md px-2 py-0.5 text-xs font-semibold ${state.cls}`}>{state.text}</span></td>
+                      <td className={td}><span className={`inline-block rounded-md px-2 py-0.5 text-xs font-semibold [overflow-wrap:normal] ${state.cls}`}>{state.text}</span></td>
                       <td className={td}>
                         <span className="flex flex-wrap items-center gap-2">
                           <Link to={`${pathname}?tab=dead-letters&dialog=message&id=${m.id}`} aria-label={`Open message ${m.messageId}`} className="rounded-lg border border-[var(--color-border)] px-3 py-1.5 text-xs font-semibold text-[var(--color-primary-700)] hover:bg-[var(--color-primary-50)]">Open</Link>

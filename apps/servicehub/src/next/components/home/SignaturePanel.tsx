@@ -7,6 +7,7 @@ import { trustWords } from '../../../lib/trustWords'
 import { nextEntry, nextHref } from '../../nav/navigation'
 import { Th } from '../Tip'
 import { camelBreaks } from '../../lib/camelBreaks'
+import { entityShort, signatureReason } from '../../lib/reasonWords'
 import { Tip } from '../Tip'
 
 const ROWS = 4
@@ -18,7 +19,8 @@ const thc = 'px-1 py-2 text-left align-bottom text-xs font-semibold text-[var(--
 
 /**
  * The top failure signatures for one cloud (build-plan unit C1). "Agent may act" is read from each signature's trust level —
- * never assumed. When the cloud is not watched the counts cover only what was recorded at the last look, and the panel says so.
+ * never assumed. Count is the 7-day total of recorded dead letters (resolved ones included). When the cloud is not watched only what a look
+ * recorded is ever counted, and the panel says so — it once claimed the counts covered just the messages recorded now, which they never did.
  */
 export function SignaturePanel({ provider, cloudName, notWatched, recorded, inDeadLetter, namespaceId, title = 'Failure signatures' }: {
   provider: CloudProvider
@@ -68,7 +70,13 @@ export function SignaturePanel({ provider, cloudName, notWatched, recorded, inDe
               const answer = t ? trustWords(t, cloudName).answer : null
               return (
                 <tr key={s.signatureHash} className="border-t border-[var(--color-border)]">
-                  <td className="break-words py-2 pr-2 font-medium">{camelBreaks(s.reason)}</td>
+                  <td className="break-words py-2 pr-2 font-medium">
+                    {camelBreaks(signatureReason(s.reason))}
+                    {/* Two rows with the same words are told apart by where they failed. */}
+                    {rows.some((o) => o !== s && signatureReason(o.reason) === signatureReason(s.reason)) && s.entities[0] && (
+                      <span title={s.entities.join(' · ')} className="block truncate text-xs font-normal text-[var(--color-text-muted)]">{entityShort(s.entities[0])}</span>
+                    )}
+                  </td>
                   <td className="px-2">{s.messages.toLocaleString('en-US')}</td>
                   <td className="break-words px-2 text-[var(--color-text-muted)]">{s.namespaces.map((n) => n.displayName ?? n.name).join(', ')}</td>
                   <td className="pl-2">
@@ -82,7 +90,8 @@ export function SignaturePanel({ provider, cloudName, notWatched, recorded, inDe
       )}
       {notWatched && recorded !== null && rows.length > 0 && (
         <p className="mt-3 text-xs text-[var(--color-text-muted)]">
-          Covers the {recorded.toLocaleString('en-US')} messages recorded at the last look{inDeadLetter !== null ? `, not all ${inDeadLetter.toLocaleString('en-US')}` : ''}.
+          Count is every dead letter recorded in the last 7 days, including ones since replayed or gone. {cloudName} is read only when you
+          look: {recorded.toLocaleString('en-US')} are recorded now{inDeadLetter !== null ? `, of about ${inDeadLetter.toLocaleString('en-US')} in the queues` : ''}.
           {cannotConfirm && ` The Agent asks every time on ${cloudName}, because this cloud cannot prove a fix held.`}
         </p>
       )}

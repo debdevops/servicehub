@@ -232,6 +232,22 @@ describe('Approve and Decline', () => {
     expect(screen.getByRole('status')).toHaveTextContent('still in the dead-letter queue')
   })
 
+  it('counts only approvals still waiting, past the list cap, and never names a 4.2.0 tab or button (found live 2026-12-04)', async () => {
+    let declined = false
+    const agentItem = { ...item('ag', 'x'), kind: 'agent' as const, id: 'agent:dlq-monitor', entryId: null }
+    vi.mocked(api.fetchPendingWork).mockImplementation(async () => (declined
+      ? { items: [agentItem, item('e2', 'payments-sqs')], total: 545, byProvider: [], agents: 1 }
+      : { items: [agentItem, item('e1', 'orders-sqs'), item('e2', 'payments-sqs')], total: 546, byProvider: [], agents: 1 }))
+    vi.mocked(api.declinePending).mockImplementation(async () => { declined = true; return {} as never })
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(<QueryClientProvider client={client}><MemoryRouter initialEntries={['/?modal=approve&entry=e1']}><ApproveModal entry={{} as never} close={close} /></MemoryRouter></QueryClientProvider>)
+    await userEvent.click(await screen.findByRole('button', { name: 'Decline…' }))
+    await userEvent.type(screen.getByLabelText(/Why not/), 'Downstream still down')
+    await userEvent.click(screen.getByRole('button', { name: 'Decline 1 replay' }))
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('544 replays are still waiting for approval'))
+    expect(screen.getByRole('status')).not.toHaveTextContent('Open Approve again')
+  })
+
   it('opened on one row, still says how many OTHER replays wait after it is declined (found live: "Nothing else is waiting" with 9 held)', async () => {
     let declined = false
     vi.mocked(api.fetchPendingWork).mockImplementation(async () => (declined
@@ -244,7 +260,7 @@ describe('Approve and Decline', () => {
     await userEvent.type(screen.getByLabelText(/Why not/), 'Downstream still down')
     await userEvent.click(screen.getByRole('button', { name: 'Decline 1 replay' }))
     await screen.findByText(/Declined 1 replay\./)
-    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('1 replay is still waiting for you'))
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('1 replay is still waiting for approval across every cloud. Pending approvals lists the next ones.'))
     expect(screen.getByRole('status')).not.toHaveTextContent('Nothing else is waiting')
   })
 

@@ -17,6 +17,7 @@ import { httpsUrl } from '../../lib/safeUrl'
 import { useCoverage } from '../../../hooks/useCoverage'
 import { DetailWindow } from '../DetailWindow'
 import { Th, Tip } from '../Tip'
+import { overlayHref } from '../../lib/overlayHref'
 
 const td = 'px-3 py-2.5 align-top text-sm'
 const ALL = '__all__'
@@ -44,7 +45,7 @@ export function FailedRunsTab({ namespaceId, componentKey, source, row }: { name
   const detail = useFailedItem(namespaceId, componentKey, open)
   const { items, pager } = usePagedList(failed.data?.items ?? [])
   const now = new Date()
-  const { pathname } = useLocation()
+  const { pathname, search: query } = useLocation()
   const me = useMe()
   const coverage = useCoverage()
   // Where a held failure can be retried: the other component's dead-letter view, found by the entity that holds it (its name is what that view searches).
@@ -56,7 +57,7 @@ export function FailedRunsTab({ namespaceId, componentKey, source, row }: { name
   }
   // A redrive is offered only where the catalogue says the component offers one (a row that is not yet validated never does) and the caller may.
   const redriveHref = row.offersCloudRedrive && permission(me.data, 'Approver', `${redrive.verb} a run`, { recover: true, namespaceId }).allowed
-    ? (id: string) => `${pathname}?dialog=redrive&ns=${namespaceId}&component=${componentKey}&item=${encodeURIComponent(id)}`
+    ? (id: string) => overlayHref(pathname, query, `dialog=redrive&ns=${namespaceId}&component=${componentKey}&item=${encodeURIComponent(id)}`)
     : null
   const placeName = (id: string) => source.places.find((p) => p.id === id)?.name ?? id
   const selected = failed.data?.items.find((i) => i.id === open) ?? null

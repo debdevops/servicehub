@@ -199,7 +199,7 @@ function Preview({ close, onStarted }: { close: () => void; onStarted: (id: stri
 
       <PurgeOffer onChoose={() => setPurging(true)} />
 
-      <footer className="sticky bottom-0 z-10 -mx-5 -mb-4 flex flex-wrap items-center gap-3 border-t border-[var(--color-border)] bg-[var(--color-surface)] px-5 py-3">
+      <footer className="sticky -bottom-4 z-10 -mx-5 -mb-4 flex flex-wrap items-center gap-3 border-t border-[var(--color-border)] bg-[var(--color-surface)] px-5 py-3">
         {/* Pinned with the buttons, so a refusal is seen where the click happened — not below the fold. */}
         {startError && <p role="alert" className="basis-full text-sm text-[var(--color-error)]">{startError}</p>}
         <span className="flex items-center gap-1.5 text-[13px] text-[var(--color-text-muted)]"><ShieldCheck className="h-4 w-4" aria-hidden="true" /> Each message is checked again as it is sent.</span>
@@ -463,7 +463,7 @@ export function Progress({ p, close, onStop, onMinimize }: { p: BulkProgress; cl
         </p>
       )}
 
-      <footer className="sticky bottom-0 z-10 -mx-5 -mb-4 flex items-center gap-3 border-t border-[var(--color-border)] bg-[var(--color-surface)] px-5 py-3">
+      <footer className="sticky -bottom-4 z-10 -mx-5 -mb-4 flex items-center gap-3 border-t border-[var(--color-border)] bg-[var(--color-surface)] px-5 py-3">
         {!ended && (
           <button
             type="button"

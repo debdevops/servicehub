@@ -86,6 +86,18 @@ describe('the 5.0.0 header (unit B3)', () => {
     expect(band).toHaveTextContent('Set by maya')
     expect(band).toHaveTextContent('Reason: drill')
     expect(within(header()).getByRole('link', { name: 'Emergency stop is ON' })).toBeInTheDocument()
+    // Found live 2026-12-04: the header said "Agent running — watching and replaying" beside the ON band.
+    expect(within(header()).getByText('Agent stopped')).toBeInTheDocument()
+    expect(within(header()).queryByText('Agent running')).not.toBeInTheDocument()
+  })
+
+  it('says who set the stop in a sentence that reads, when the server names a session rather than a person', async () => {
+    // Found live 2026-12-04: "Set by from this browser session at 18:01."
+    vi.mocked(settingsApi.fetchEmergencyStop).mockResolvedValue({ active: true, by: 'from this browser session', at: '2026-10-18T09:00:00Z', reason: 'drill' })
+    await open()
+    const band = await screen.findByRole('alert')
+    expect(band).toHaveTextContent('Set from this browser session')
+    expect(band).not.toHaveTextContent('Set by from')
   })
 
   it('treats a stop it cannot read as ON', async () => {

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Agent } from '@/lib/api/agents'
 import type { ConnectedComponent, Count } from '@/lib/api/components'
 import type { Me } from '@/lib/api/identity'
-import { agentState, countWords, evidenceSentence, familyWords, homeTotals, lookingAt, recordedWords, roleWords, statusWords, stopState } from '@/next/lib/words'
+import { agentState, countWords, evidenceSentence, familyWords, homeTotals, lookingAt, recordedWords, roleWords, statusWords, stopState, whenWords } from '@/next/lib/words'
 
 const component = (over: Partial<ConnectedComponent> = {}): ConnectedComponent => ({
   namespaceId: 'n1', componentKey: 'service-bus', cloud: 'azure', name: 'orders-sb', componentName: 'Service Bus', environment: 'dev', canSend: true,
@@ -25,6 +25,15 @@ describe('countWords', () => {
 
   it('never draws a count the cloud did not report as 0', () => {
     expect(countWords({ value: null, kind: 'notReported' })).not.toContain('0')
+  })
+})
+
+describe('whenWords', () => {
+  it('says Never for a cloud read on request until a look, and the look time after one — never the read time', () => {
+    const now = new Date('2026-12-04T12:00:00Z')
+    expect(whenWords(null, true, now)).toBe('Never')
+    expect(whenWords(undefined, false, now)).toBe('—')
+    expect(whenWords('2026-12-04T11:58:58Z', true, now)).not.toBe('Never')
   })
 })
 
@@ -60,6 +69,16 @@ describe('homeTotals', () => {
       component({ deadLetters: { value: null, kind: 'notReported' }, watched: false, recorded: { messages: 137, reachedLimit: false, atUtc: null } }),
     ])
     expect(t.first).toMatchObject({ label: 'Dead letters recorded', value: 137, recorded: null })
+  })
+
+  it('carries the time of the latest look, never the time the page was read', () => {
+    const t = homeTotals([
+      component({ deadLetters: { value: null, kind: 'notReported' }, watched: false, recorded: { messages: 3, reachedLimit: false, atUtc: '2026-12-04T11:41:16Z' } }),
+      component({ deadLetters: { value: null, kind: 'notReported' }, watched: false, recorded: { messages: 0, reachedLimit: false, atUtc: '2026-12-04T11:58:58Z' } }),
+      component({ deadLetters: { value: null, kind: 'notReported' }, watched: false, recorded: { messages: null, reachedLimit: false, atUtc: null } }),
+    ])
+    expect(t.first.lookedAtUtc).toBe('2026-12-04T11:58:58Z')
+    expect(homeTotals([component({ watched: true, recorded: null })]).first.lookedAtUtc).toBeNull()
   })
 
   it('says it cannot read, not that nothing was recorded, when the read failed on a cloud that does count', () => {

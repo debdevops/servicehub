@@ -15,6 +15,7 @@ import { entityLabel } from '../lib/entityRows'
 import { familyWords } from '../lib/words'
 import type { NextOverlayBodyProps } from './registry'
 import { Tip } from '../components/Tip'
+import { overlayHref } from '../lib/overlayHref'
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return <div className="flex gap-4 border-b border-[var(--color-border)] py-2 text-sm"><dt className="w-32 shrink-0 text-[var(--color-text-muted)]">{label}</dt><dd className="min-w-0 break-words font-semibold">{children}</dd></div>
@@ -30,7 +31,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
  */
 export default function HandOffPanel({ close }: NextOverlayBodyProps) {
   const [params] = useSearchParams()
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   const entryId = params.get('entry')
   const pending = usePendingWork()
   const entry = useLedgerEntry(entryId)
@@ -93,7 +94,7 @@ export default function HandOffPanel({ close }: NextOverlayBodyProps) {
             <p className="flex items-center font-bold">Replay it again<Tip label="choice:Replay it again" /></p>
             <p className="mt-1 text-xs text-[var(--color-text-muted)]">Opens the Replay preview. Only useful if the cause was fixed.</p>
             {item.dlqMessageId !== null && mayReplay.allowed
-              ? <Link to={`${pathname}?dialog=replay&id=${item.dlqMessageId}`} className="mt-2 inline-block rounded-lg border border-[var(--color-border)] px-3 py-1.5 text-xs font-semibold text-[var(--color-primary-700)]">Replay…</Link>
+              ? <Link to={overlayHref(pathname, search, `dialog=replay&id=${item.dlqMessageId}`)} className="mt-2 inline-block rounded-lg border border-[var(--color-border)] px-3 py-1.5 text-xs font-semibold text-[var(--color-primary-700)]">Replay…</Link>
               : <p className="mt-2 text-xs text-[var(--color-text-muted)]">{mayReplay.reason ?? 'There is no message to replay.'}</p>}
           </div>
           <div className="rounded-xl border border-[var(--color-border)] p-3 text-sm">

@@ -3,6 +3,7 @@ import type { ComponentEntity, ConnectedComponent, Count, LastLook } from '../..
 import type { CoverageRow } from '../../lib/api/coverage'
 import type { EmergencyStop } from '../../lib/api/settings'
 import type { Me, Role } from '../../lib/api/identity'
+import { formatWhen } from '../../lib/format'
 
 /** Every sentence and word on the 5.0.0 Home that is computed from data, in one place, so a test can read them and a screen cannot invent them. */
 
@@ -25,6 +26,12 @@ export function recordedWords(look: LastLook | null): string {
   return look.reachedLimit ? `${n(look.messages)} (limit)` : n(look.messages)
 }
 
+/** The last column of a component row: when ServiceHub last looked (clouds read on request, `never` until a look) or last read it. */
+export function whenWords(at: string | null | undefined, isLook: boolean, now: Date): string {
+  if (at) return formatWhen(at, now)
+  return isLook ? 'Never' : '—'
+}
+
 /** The status word of a component row. Computed, never stored; "Can’t reach" is also shown in the Connection column. */
 export function statusWords(c: Pick<ConnectedComponent, 'needsYou' | 'reachable'>): { text: string; tone: 'bad' | 'warn' | 'ok' } {
   if (c.needsYou > 0) return { text: 'Needs you', tone: 'bad' }
@@ -42,6 +49,8 @@ export interface HomeTotals {
     readonly components: number
     /** True when no number is shown because the read failed (not because the cloud reports none): the tile says "Can’t read". */
     readonly unreadable: boolean
+    /** When a person last pressed Look now here (the latest look of any component), or null for never or a watched cloud. */
+    readonly lookedAtUtc: string | null
   }
   readonly needsYou: number
   readonly approvals: number
@@ -67,6 +76,10 @@ export function homeTotals(components: readonly ConnectedComponent[]): HomeTotal
       approximate: counted.some((c) => c.deadLetters.kind === 'approximate'),
       recorded: reports ? recordedSum : null,
       components: components.length,
+      lookedAtUtc: components.reduce<string | null>((latest, c) => {
+        const at = c.recorded?.atUtc ?? null
+        return at !== null && (latest === null || at > latest) ? at : latest
+      }, null),
     },
     needsYou: components.reduce((sum, c) => sum + c.needsYou, 0),
     approvals: components.reduce((sum, c) => sum + c.approvals, 0),
@@ -136,7 +149,10 @@ export interface AgentState {
 }
 
 /** The Agent in the header: from the agents that can act, never self-reported. Paused means it will not act until someone resumes it. */
-export function agentState(agents: readonly Agent[] | undefined): AgentState {
+export function agentState(agents: readonly Agent[] | undefined, stopped = false): AgentState {
+  // The emergency stop outranks everything below: the header once said "Agent running — watching and replaying" beside a red
+  // "Emergency stop is ON" band (2026-12-04). It still watches; it replays nothing on its own.
+  if (stopped) return { status: 'paused', title: 'Agent stopped', detail: 'Emergency stop: watching, replaying nothing on its own' }
   if (!agents) return { status: 'unknown', title: 'Agent', detail: 'Not read yet' }
   const acting = agents.filter((a) => a.canAct)
   if (acting.length === 0) return { status: 'unknown', title: 'Agent', detail: 'No acting agent is running' }
@@ -144,6 +160,11 @@ export function agentState(agents: readonly Agent[] | undefined): AgentState {
   if (paused.length === acting.length) return { status: 'paused', title: 'Agent paused', detail: 'Will not act until resumed' }
   if (paused.length > 0) return { status: 'partly-paused', title: 'Agent partly paused', detail: `${paused.map((a) => a.name).join(', ')} paused` }
   return { status: 'running', title: 'Agent running', detail: 'Watching and replaying only what it may' }
+}
+
+/** Who switched the stop, as part of a sentence: "by maya", or the server's own "from this browser session" (never "by from…"). */
+export function byWords(by: string): string {
+  return /^from /.test(by) ? by : `by ${by}`
 }
 
 export type StopState =

@@ -26,6 +26,7 @@ import { RetryLink } from '../ui/RetryLink'
 import { Skeleton } from '../ui/Skeleton'
 import { Select } from '../ui/Select'
 import ResolveUnknownBody from './ResolveUnknownModal'
+import { pendingTotals } from '../../next/lib/pendingTotals'
 
 /**
  * Approve and Decline (5.10) — `?modal=approve&group=<cloud>:<namespace>` or `&entry=<id>`. One modal, five doors: the bell,
@@ -77,8 +78,12 @@ export default function ApproveModal({ close, replayedHref = '/?tab=replayed' }:
   if (approve.isPending) return <Sending done={progress} total={approve.variables?.entryIds.length ?? 0} />
   // "Still waiting" is everything in the queue this screen read, never just the rows this screen was opened on: opened on one row (entry=…),
   // `waiting` is that one row, so after answering it the count was always 0 and the screen said "Nothing else is waiting" with 9 others held (found live, 2026-11-19).
-  const stillWaitingNow = pending.isFetching ? null : (pending.data?.total ?? null)
-  if (approve.data) return <Approved results={approve.data} close={close} replayedHref={replayedHref} stillWaiting={stillWaitingNow} />
+  // Approvals only (total also counts stopped agents and hand-offs) and, past the list's cap, counted from total — never the page length.
+  // The read is every cloud unless the dialog was opened for one group, so the sentence says which (2026-12-04: "777 still waiting" on
+  // the Azure page, where 544 waited, and "Open Approve again", a 4.2.0 button).
+  const stillWaitingNow = pending.isFetching || !pending.data ? null : pendingTotals(pending.data).approvals
+  const where = group ? '' : ' across every cloud'
+  if (approve.data) return <Approved results={approve.data} close={close} replayedHref={replayedHref} stillWaiting={stillWaitingNow} where={where} />
   if (decline.isSuccess) {
     const n = decline.variables?.entryIds.length ?? 0
     const left = stillWaitingNow
@@ -87,10 +92,10 @@ export default function ApproveModal({ close, replayedHref = '/?tab=replayed' }:
         <p className="flex items-center gap-2 text-base font-semibold"><Check className="h-5 w-5 text-[var(--color-success)]" aria-hidden="true" /> Declined {n.toLocaleString()} {n === 1 ? 'replay' : 'replays'}.</p>
         <ul className="list-disc space-y-1 pl-5 text-[var(--color-text-muted)]">
           <li>Nothing was replayed and nothing was deleted; the {n === 1 ? 'message is' : 'messages are'} still in the dead-letter queue.</li>
-          <li>Your reason is recorded in the Ledger with your name.</li>
+          <li>Your reason is recorded in the evidence ledger with your name.</li>
           <li>The Agent won’t ask about {n === 1 ? 'it' : 'them'} again unless {n === 1 ? 'it fails' : 'they fail'} again.</li>
         </ul>
-        {left !== null && left > 0 && <p><b>{left.toLocaleString()}</b> {left === 1 ? 'replay is' : 'replays are'} still waiting for you. Open Approve again for the next ones.</p>}
+        {left !== null && left > 0 && <p><b>{left.toLocaleString()}</b> {left === 1 ? 'replay is' : 'replays are'} still waiting for approval{where}. Pending approvals lists the next ones.</p>}
         {left === 0 && <p>Nothing else is waiting for you.</p>}
         <button type="button" onClick={close} className="rounded-lg border border-[var(--color-border)] px-3.5 py-2 font-semibold">Close</button>
       </div>
@@ -248,14 +253,14 @@ export default function ApproveModal({ close, replayedHref = '/?tab=replayed' }:
 
       {approve.isError && <p role="alert" className="text-[#b91c1c]">That didn’t go through. Nothing changed — try again.</p>}
 
-      <footer className="sticky bottom-0 z-10 -mx-5 -mb-4 border-t border-[var(--color-border)] bg-[var(--color-surface)] px-5 py-3">
+      <footer className="sticky -bottom-4 z-10 -mx-5 -mb-4 border-t border-[var(--color-border)] bg-[var(--color-surface)] px-5 py-3">
         {declining ? (
           <section aria-label="Decline these replays" className="space-y-2.5">
             <div>
               <p className="text-base font-bold text-[#7f1d1d]">Decline {chosen.length.toLocaleString()} {chosen.length === 1 ? 'replay' : 'replays'}?</p>
               <ul className="mt-1 list-disc space-y-0.5 pl-5 text-[12.5px] text-[var(--color-text-muted)]">
                 <li>Nothing is replayed and nothing is deleted. The {chosen.length === 1 ? 'message stays' : 'messages stay'} in the dead-letter queue.</li>
-                <li>Your reason and your name are recorded in the Ledger.</li>
+                <li>Your reason and your name are recorded in the evidence ledger.</li>
                 <li>The Agent won’t ask about {chosen.length === 1 ? 'it' : 'them'} again unless {chosen.length === 1 ? 'it fails' : 'they fail'} again.</li>
                 {restStay > 0 && <li>{restStay.toLocaleString()} other {restStay === 1 ? 'message stays' : 'messages stay'} waiting for you.</li>}
               </ul>
@@ -463,14 +468,14 @@ function Sending({ done, total }: { done: number; total: number }) {
   )
 }
 
-function Approved({ results, close, stillWaiting, replayedHref }: { results: readonly { entryId: string; ok: boolean; error?: string }[]; close: () => void; stillWaiting: number | null; replayedHref: string }) {
+function Approved({ results, close, stillWaiting, replayedHref, where }: { results: readonly { entryId: string; ok: boolean; error?: string }[]; close: () => void; stillWaiting: number | null; replayedHref: string; where: string }) {
   const ok = results.filter((r) => r.ok).length
   const failed = results.filter((r) => !r.ok)
   return (
     <div className="space-y-4 text-sm" role="status">
       <p className="flex items-center gap-2 text-base font-semibold"><Check className="h-5 w-5 text-[var(--color-success)]" aria-hidden="true" /> {ok} {ok === 1 ? 'replay' : 'replays'} sent, each recorded with your name.</p>
-      <p className="text-[var(--color-text-muted)]">Each is now being watched to see whether it stays fixed — follow it on the Replayed tab.</p>
-      {stillWaiting !== null && stillWaiting > 0 && <p><b>{stillWaiting.toLocaleString()}</b> {stillWaiting === 1 ? 'replay is' : 'replays are'} still waiting for you. Open Approve again for the next ones.</p>}
+      <p className="text-[var(--color-text-muted)]">Each is now being watched to see whether it stays fixed — follow it in Replay history.</p>
+      {stillWaiting !== null && stillWaiting > 0 && <p><b>{stillWaiting.toLocaleString()}</b> {stillWaiting === 1 ? 'replay is' : 'replays are'} still waiting for approval{where}. Pending approvals lists the next ones.</p>}
       {stillWaiting === 0 && <p>Nothing else is waiting for you.</p>}
       {failed.length > 0 && (
         <ul className="space-y-1 rounded-xl border border-[#fecaca] bg-[#fef2f2] p-3">

@@ -163,7 +163,7 @@ export async function fetchEntitySettings(id: string, name: string, kind: Entity
 
 /** What one "look now" found. `countsAsDeliveryAttempt` is true where looking was a receive (no repeatable peek). */
 export interface DeadLetterLook {
-  readonly outcome: 'looked' | 'failed'
+  readonly outcome: 'looked' | 'busy' | 'failed'
   readonly queuesExamined: number
   readonly newMessages: number
   readonly resolved: number

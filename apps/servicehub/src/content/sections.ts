@@ -31,7 +31,7 @@ export const sectionHelp = {
     search: h('Search', 'Finds a word in the queue, namespace, failure reason or who did it. It looks at what ServiceHub recorded — never inside message bodies.'),
   },
   advanced: {
-    recovery: h('Recovery', 'Every replay in the chosen window, sorted by how it ended. Recovered (did not come back) and Unverified (sent, but the cloud cannot prove the queue stayed empty) are never merged. Pick an outcome to open it in the Ledger.'),
+    recovery: h('Recovery', 'Every replay in the chosen window, sorted by how it ended. Recovered (did not come back) and Unverified (sent, but the cloud cannot prove the queue stayed empty) are never merged. Pick an outcome to open it in the evidence ledger.'),
     needsAttention: h('Needs your attention', 'The things only a person can answer: replays the Agent stopped and asked about, rules that stopped themselves, and agents that stopped reporting. It is empty when nothing is waiting on you.'),
   },
   agents: {
@@ -39,7 +39,7 @@ export const sectionHelp = {
     watching: h('Watching agents', 'Agents that look, record and decide. They never change your cloud; the worst they can do is raise something for a person.'),
     health: h('Agent Health', 'How the running agents are doing, judged from their own rounds — never self-reported. Degraded: it ran but something it needed was partly unavailable. Unhealthy: its rounds keep failing. Not run yet: it has not finished a round since the server started.'),
     contract: h('What it may and may not do', 'The agent’s written contract. It is enforced, not just described: an agent that tries something outside it is stopped and flagged.'),
-    activity: h('Recent activity', 'What this agent did since the server last started, newest first. A run of “nothing to do” is folded into one line so real events stand out. Older history is in the Ledger.'),
+    activity: h('Recent activity', 'What this agent did since the server last started, newest first. A run of “nothing to do” is folded into one line so real events stand out. Older history is in the evidence ledger.'),
   },
   ledger: {
     message: h('Message', 'Which message this action was about: its own ID as the cloud knows it, and the reason it was dead-lettered. The entry keeps working even after the message has left the queue.'),

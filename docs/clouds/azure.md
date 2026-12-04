@@ -1,6 +1,6 @@
 # ServiceHub on Azure Service Bus — step by step, with real screenshots
 
-> **Prefer to watch?** A captioned walkthrough of every screen, about six minutes: [Azure Service Bus full video](../media/azure-full.mp4). Short on time? The pain and what ServiceHub gives you, in about two minutes: [short video](../media/azure-short.mp4).
+> **Prefer to watch?** A captioned 1080p walkthrough of every screen, six to eight minutes: [Azure Service Bus full video](../media/azure-full.mp4). Short on time? The pain and what ServiceHub gives you, in about two minutes: [short video](../media/azure-short.mp4).
 
 This guide takes you from nothing to a working ServiceHub on **Azure Service Bus**, one screen at a time. Every picture is the real
 application (or the real Azure portal) — not a mock-up — with numbered markers; the numbered list under each picture says what that control

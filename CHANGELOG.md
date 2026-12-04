@@ -74,6 +74,8 @@ Until this release it was served under `/next`; it is now the app.
 
 ### Removed
 
+- `scripts/generate-keys.sh` (it wrote 4.0.0 settings, `SpaToken` and `ScopedApiKeys`, that 5.0.0 does not read; use `openssl rand -hex 32` as the README says), the
+  ported-file guard `.github/scripts/verify-ported-files.sh` (nothing runs it and no file carries its header), and the unused poster frames `docs/media/*-short.png`.
 - The unused 4.2.0 Help panel and its question list (it still said "open the bell"), the 4.2.0 pictures in `docs/screenshots/{azure,aws,gcp}/`, the three 4.2.0 videos and GIFs in `docs/media/`, and the scripts that recorded them. The 5.0.0 pictures, videos and scripts replace them.
 
 ### Fixed
@@ -100,6 +102,25 @@ Until this release it was served under `/next`; it is now the app.
 - **The cloud cards on the first screen and the failure-signatures panel on a cloud's Home fit their columns.** On real names ("ServiceHub Lab (dev) — AWS")
   their tables were wider than the card and the whole page scrolled sideways at 1366 px; headers now wrap and long names break.
 
+- **Counts of what is waiting stopped at a page.** With 545 replays waiting on Azure and 233 on Google, the Azure menu badges, Home tiles and a connection's
+  "Needs you" said 267: they were summed from one 500-item list shared by every cloud. They now count every waiting item. The Pending approvals header and the Needs
+  your attention tiles said 500 (the list's cap) and now say the real number, with a line saying the list below holds the first 500. `GET /pending-work` still returns
+  at most 500 items per response; `total` and `byProvider` always counted everything.
+- **Look now said "Not looked yet" right after a look.** On AWS and Google a queue whose dead-letter queue was empty kept "Not looked yet", and the "Last look" column
+  and the "At your last look" line showed when the page was read, not when you looked. Both now come from the last Look now itself (from its audit record; no database change).
+- **Look now said "Looked: 100 new." as if that were all of them.** One look reads a sample of up to 100 per queue on AWS and Google; it now says when a queue was not
+  read to the end ("so more may be waiting: press Look now again"), and gives the reason when a connection could not be read.
+- **The failure-signatures panel on Home said "Covers the 170 messages recorded at the last look"** beside counts that add up to 556: the counts are every dead letter
+  recorded in the last 7 days, replayed or gone ones included. It now says that. Signatures with no recorded reason read "No reason recorded" (as every list does), not
+  "Unknown", and two rows with the same words show where each one failed.
+- **Opening a window lost your place.** Message → Replay… dropped the page's tab, so Done left you on Overview instead of the Dead-letter messages list; links that open
+  a message, a replay or a review from Evidence ledger, Auto Replay rules, Replay history and Pending approvals did the same to their filters. Opening a window now keeps the page as it was.
+- **Text showed under a window's buttons.** The Replay, Review, Bulk replay, Message and Add a component windows stuck their button bar 16 px above the bottom edge, and
+  the body showed through beneath it.
+- **The approve and decline result** counted stopped agents and every cloud as "replays still waiting for you" (777 on the Azure page, where 544 waited), said "Open Approve
+  again" and "the Replayed tab" (4.2.0 names) and "the Ledger". It now counts approvals only, says when the number is for every cloud, and uses the 5.0.0 names.
+- **The state chip "Recorded" broke in the middle of the word** ("Recorde / d") in a connection's Dead-letter messages table at 1366 px. It now stays whole.
+
 ### Security
 
 - **A request that changes something is refused when another website sent it through your browser.** ServiceHub does not log the browser in, so on your own machine
@@ -114,6 +135,12 @@ Until this release it was served under `/next`; it is now the app.
 - **README rewritten for 5.0.0:** the pain and how ServiceHub resolves it, how to start on macOS, Linux and Windows, how to check it works and run the tests, the Docker steps, and a table of the three cloud guides.
 - **New [user guide](docs/USER-GUIDE.md)** for someone who has never used ServiceHub or a message queue: the problem in plain words, the map of the app, a fifteen-minute first run, "I want to…", a glossary.
 - **The Azure, AWS and Google Cloud guides are re-shot for 5.0.0** (about 22 annotated pictures each, from the real app on real dev clouds, one cloud at a time; a Google project id and any account id are replaced in the page text before each shot). Part 1 (the cloud's own console) is unchanged. The same guides are in the app under Help, and the note that said the pictures were from 4.2.0 is gone.
+
+- **Pictures and videos re-shot after the release fixes (2026-12-04).** The ten README stills (the "dead letters" pictures now show the Dead-letter messages
+  tab, not the connection list), every annotated picture in the three cloud guides, and the six walkthrough videos. The videos are now 1920×1080 H.264
+  (recorded from Chrome's own screen frames, about 60 frames a second in motion) instead of 1280×720 from a 1 Mbit/s recording, so small text stays sharp; the
+  README GIFs are 800 px wide. The recordings now also hide a Google project number and an Azure subscription id (an earlier Google clip showed the project
+  number on the Workflows page).
 
 ### Tests
 

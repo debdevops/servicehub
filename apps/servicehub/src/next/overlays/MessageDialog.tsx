@@ -18,6 +18,7 @@ import { messageIdOf } from '../lib/messageId'
 import type { NextOverlayBodyProps } from './registry'
 import { Th } from '../components/Tip'
 import { Tip } from '../components/Tip'
+import { overlayHref } from '../lib/overlayHref'
 
 type Tab = 'summary' | 'body' | 'properties' | 'history'
 const tabs: readonly { id: Tab; label: string }[] = [
@@ -35,7 +36,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
  */
 export default function MessageDialog({ close }: NextOverlayBodyProps) {
   const [params] = useSearchParams()
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   const id = messageIdOf(params.get('id'))
   const detail = useDeadLetter(id)
   const namespace = useNamespace(detail.data?.item.namespaceId)
@@ -128,14 +129,14 @@ export default function MessageDialog({ close }: NextOverlayBodyProps) {
           goes through the same gate as a replay. A held message is answered by Review, so it is not offered here either. */}
       {!held && <PurgeAction dlqMessageId={m.id} namespaceId={m.namespaceId} active={m.status === 'active'} onPurged={close} />}
 
-      <div className="sticky bottom-0 z-10 -mb-1 flex flex-wrap items-center justify-end gap-2 border-t border-[var(--color-border)] bg-[var(--color-surface)] py-3">
+      <div className="sticky -bottom-4 z-10 -mb-1 flex flex-wrap items-center justify-end gap-2 border-t border-[var(--color-border)] bg-[var(--color-surface)] py-3">
         {link && <a href={link} target="_blank" rel="noreferrer" className="rounded-lg border border-[var(--color-border)] px-3.5 py-2 text-sm font-semibold hover:bg-[var(--color-surface-muted)]">Open the trace</a>}
         {/* A held replay is answered by Review; replaying it here would be a second door to the same decision. */}
         {!held && m.status === 'active' && (mayReplay.allowed
-          ? <Link to={`${pathname}?dialog=replay&id=${m.id}`} data-shortcut="replay" className="rounded-lg bg-[var(--color-primary-600)] px-3.5 py-2 text-sm font-bold text-white hover:bg-[var(--color-primary-700)]">Replay…</Link>
+          ? <Link to={overlayHref(pathname, search, `dialog=replay&id=${m.id}`)} data-shortcut="replay" className="rounded-lg bg-[var(--color-primary-600)] px-3.5 py-2 text-sm font-bold text-white hover:bg-[var(--color-primary-700)]">Replay…</Link>
           : <span title={mayReplay.reason ?? undefined} className="text-sm text-[var(--color-text-muted)]">Needs an Operator to replay</span>)}
         {held && held.kind === 'approval' && (may.allowed
-          ? <Link to={`${pathname}?dialog=review&entry=${encodeURIComponent(held.entryId ?? held.id)}`} className="rounded-lg bg-[var(--color-primary-600)] px-3.5 py-2 text-sm font-bold text-white hover:bg-[var(--color-primary-700)]">Review…</Link>
+          ? <Link to={overlayHref(pathname, search, `dialog=review&entry=${encodeURIComponent(held.entryId ?? held.id)}`)} className="rounded-lg bg-[var(--color-primary-600)] px-3.5 py-2 text-sm font-bold text-white hover:bg-[var(--color-primary-700)]">Review…</Link>
           : <span title={may.reason ?? undefined} className="text-sm text-[var(--color-text-muted)]">Needs an Approver to review</span>)}
         <button type="button" onClick={close} className="rounded-lg border border-[var(--color-border)] px-3.5 py-2 text-sm font-semibold hover:bg-[var(--color-surface-muted)]">Close</button>
       </div>

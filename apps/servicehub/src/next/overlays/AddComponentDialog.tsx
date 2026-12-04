@@ -185,7 +185,7 @@ export default function AddComponentDialog({ close }: NextOverlayBodyProps) {
           onToggle={(id, v) => setDesired((d) => ({ ...d, [id]: v }))} onCheck={runCheck} onConnectEntra={connectEntra} signIn={{ connecting, error: connectError, environment: signInEnv, onEnvironment: setSignInEnv }} />
       ))}
 
-      <div className="sticky bottom-0 flex items-center gap-3 border-t border-[var(--color-border)] bg-[var(--color-surface)] pt-3">
+      <div className="sticky -bottom-4 flex items-center gap-3 border-t border-[var(--color-border)] bg-[var(--color-surface)] pt-3">
         <span className="text-xs text-[var(--color-text-muted)]" role="status">
           {finished ? `${Object.values(outcomes).filter((o) => o.ok).length} saved, ${Object.values(outcomes).filter((o) => !o.ok).length} not saved.` : `${changes} to change.`}
         </span>

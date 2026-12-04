@@ -20,6 +20,7 @@ import { nextEntry, nextHref } from '../nav/navigation'
 import { Th } from '../components/Tip'
 import { StatTile as Tile } from '../components/StatTile'
 import { Tip } from '../components/Tip'
+import { overlayHref } from '../lib/overlayHref'
 
 // Narrow padding and long names that may break anywhere: ten columns have to fit a 1366 px window without a side-scroll.
 const td = 'px-2 py-2.5 align-top text-sm'
@@ -54,7 +55,7 @@ function resultOf(r: Rule): string {
 export default function RulesPage() {
   const scope = parseScope(useParams().cloud)
   const cloud = cloudOf(scope)
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   const client = useQueryClient()
   const [params, setParams] = useSearchParams()
   const me = useMe()
@@ -93,7 +94,7 @@ export default function RulesPage() {
   const scopeName = cloudLabel[scope]
   const links = (r: Rule): RuleLinks => ({
     held: () => nextHref(nextEntry('approvals'), { cloud: r.provider }),
-    message: (id) => `${pathname}?dialog=message&id=${id}`,
+    message: (id) => overlayHref(pathname, search, `dialog=message&id=${id}`),
     replayAll: true,
     bulkParam: 'dialog',
   })

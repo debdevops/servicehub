@@ -99,6 +99,30 @@ public sealed class ComponentOverviewServiceTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Approvals_are_counted_from_every_waiting_item_not_from_a_capped_page()
+    {
+        // 2026-12-04, live: 773 approvals across Azure and Google, a 500-item page interleaved by namespace, and the Azure menu badge said
+        // 267 while 545 waited on Azure. The overview must ask for every item.
+        var ns = Aws();
+        var pending = new Mock<IPendingWorkService>();
+        pending.Setup(p => p.ListAsync(It.IsAny<PendingWorkScope>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((PendingWorkScope _, int limit, CancellationToken _) =>
+            {
+                var all = Enumerable.Range(0, 600).Select(_ => Item("approval", ns, "orders")).ToList();
+                return new PendingWorkPage([.. all.Take(limit)], all.Count, [], 0);
+            });
+        var service = await ServiceAsync(new()
+        {
+            [CloudProviderType.Aws] = Lists(ProviderCapabilities.Aws, Entity("orders", "Queue", CloudProviderType.Aws, dead: 600)),
+        }, pending.Object, ns);
+
+        var sqs = (await service.GetAsync(Owner, null, null, default)).Components.Single(c => c.ComponentKey == "sqs");
+
+        sqs.Approvals.Should().Be(600);
+        sqs.NeedsYou.Should().Be(600);
+    }
+
+    [Fact]
     public async Task One_AWS_connection_is_two_components_and_the_dead_letter_queue_is_not_a_row_of_its_own()
     {
         var ns = Aws();

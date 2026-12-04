@@ -180,7 +180,9 @@ public sealed class PendingWorkService : IPendingWorkService
         var byProvider = items.Where(i => i.Provider is not null).GroupBy(i => i.Provider!)
             .Select(g => new PendingWorkProviderCount(g.Key, g.Count())).OrderByDescending(p => p.Count).ToList();
 
-        return new PendingWorkPage([.. all.Take(Math.Clamp(limit, 1, 500))], all.Count, byProvider, agentItems.Count);
+        // The response cap lives in the controller (500). An in-process caller that counts per component asks for every item: a page shared by
+        // three clouds once made the Azure menu badge say 267 while 545 waited (2026-12-04).
+        return new PendingWorkPage([.. all.Take(Math.Max(limit, 1))], all.Count, byProvider, agentItems.Count);
     }
 
     // The component comes from the catalogue, never from a provider's name; no entity type or no catalogue row means no component.

@@ -284,6 +284,21 @@ describe('Home for one cloud (unit C1)', () => {
     expect(namespacesApi.lookAtDeadLetters).toHaveBeenCalledWith('ns-aws')
   })
 
+  it('the signature panel says "No reason recorded", not "Unknown", and tells rows with the same words apart by where they failed', async () => {
+    vi.mocked(componentsApi.fetchComponents).mockResolvedValue({ components: [awsRow()], generatedAtUtc })
+    vi.mocked(signaturesApi.fetchSignatures).mockResolvedValue(signaturePage([
+      signature({ signatureHash: 'h1', provider: 'aws', reason: 'Unknown', messages: 391, entities: ['orders-topic/subscriptions/orders-sub'] }),
+      signature({ signatureHash: 'h2', provider: 'aws', reason: 'Unknown', messages: 6, entities: ['events/subscriptions/trigger-sub-211'] }),
+    ]))
+    vi.mocked(signaturesApi.fetchSignatureTrust).mockResolvedValue(trust({ cloudCanConfirm: false }))
+    open('/aws')
+    const panel = await screen.findByRole('region', { name: 'Failure signatures' })
+    expect(await within(panel).findAllByText('No reason recorded')).toHaveLength(2)
+    expect(within(panel).queryByText('Unknown')).not.toBeInTheDocument()
+    expect(within(panel).getByText('orders-sub')).toBeInTheDocument()
+    expect(within(panel).getByText('trigger-sub-211')).toBeInTheDocument()
+  })
+
   it('the signature panel reads "Agent may act" from each trust level and says what the counts cover when the cloud is not watched', async () => {
     vi.mocked(componentsApi.fetchComponents).mockResolvedValue({ components: [awsRow()], generatedAtUtc })
     vi.mocked(signaturesApi.fetchSignatures).mockResolvedValue(signaturePage([signature({ provider: 'aws', reason: 'ReceiveLimitReached', messages: 110 })]))
@@ -292,7 +307,11 @@ describe('Home for one cloud (unit C1)', () => {
     const panel = await screen.findByRole('region', { name: 'Failure signatures' })
     expect(await within(panel).findByText('No')).toBeInTheDocument()
     expect(within(panel).getByText('ReceiveLimitReached')).toBeInTheDocument()
-    expect(panel).toHaveTextContent('Covers the 200 messages recorded at the last look, not all 7,840.')
+    // The count is a 7-day total of recorded dead letters, resolved ones included — never "the messages recorded now" (2026-12-04: AWS
+    // showed 267 + 125 + 84 + 80 beside "Covers the 170 messages recorded").
+    expect(panel).toHaveTextContent('Count is every dead letter recorded in the last 7 days, including ones since replayed or gone.')
+    expect(panel).toHaveTextContent('AWS is read only when you look: 200 are recorded now, of about 7,840 in the queues.')
+    expect(panel).not.toHaveTextContent('Covers the')
     expect(panel).toHaveTextContent('The Agent asks every time on AWS, because this cloud cannot prove a fix held.')
   })
 

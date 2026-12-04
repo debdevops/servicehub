@@ -354,7 +354,7 @@ function EmergencyStopControl({ stop }: { stop: api.EmergencyStop }) {
       <p className="flex items-center gap-2 font-semibold"><OctagonAlert className="h-4 w-4 text-[#dc2626]" aria-hidden="true" /> Emergency stop</p>
       {stop.active ? (
         <>
-          <p className="mt-1">On since {stop.at ? formatWhen(stop.at, new Date()) : '—'}{stop.by ? `, by ${stop.by}` : ''}{stop.reason ? ` — “${stop.reason}”` : ''}. ServiceHub will not act on its own; replays a person starts still go through their checks.</p>
+          <p className="mt-1">On since {stop.at ? formatWhen(stop.at, new Date()) : '—'}{stop.by ? `, ${/^from /.test(stop.by) ? stop.by : `by ${stop.by}`}` : ''}{stop.reason ? ` — “${stop.reason}”` : ''}. ServiceHub will not act on its own; replays a person starts still go through their checks.</p>
           {/* Lifting hands automatic authority back: as deliberate as switching on — why it is safe again, and the typed word. */}
           <form className="mt-2 space-y-2" onSubmit={(e) => { e.preventDefault(); set.mutate({ active: false, reason, confirm }, { onSuccess: () => { setReason(''); setConfirm('') } }) }}>
             <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Why is it safe to resume? (recorded with your name)" aria-label="Why it is safe to resume" className="w-full rounded-lg border border-[var(--color-border)] px-3 py-2" />

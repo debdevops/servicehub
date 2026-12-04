@@ -12,6 +12,7 @@ import { usePageSize } from '../../lib/pageSize'
 import { replayWords } from '../../lib/signatureWords'
 import { trustWords } from '../../lib/trustWords'
 import { reasonParam } from '../../lib/urlState'
+import { signatureReason } from '../lib/reasonWords'
 import { ToolPageHeader } from '../components/ToolPageHeader'
 import { cloudLabel, cloudOf, parseScope } from '../lib/clouds'
 import { nextEntry, nextHref } from '../nav/navigation'
@@ -189,7 +190,7 @@ export default function SignaturesPage() {
                         return (
                           <tr key={keyOf(s)} aria-selected={keyOf(s) === selectedKey} className={`border-t border-[var(--color-border)] ${keyOf(s) === selectedKey ? 'bg-[var(--color-primary-50)]' : ''}`}>
                             {scope === 'all' && <td className={td}>{cloudLabel[s.provider]}</td>}
-                            <td className={`${td} ${wrap} font-semibold`}>{s.reason}{s.growing && <span className="ml-2 rounded-md bg-red-50 px-1.5 py-0.5 text-[10px] font-bold text-red-700">Growing</span>}
+                            <td className={`${td} ${wrap} font-semibold`}>{signatureReason(s.reason)}{s.growing && <span className="ml-2 rounded-md bg-red-50 px-1.5 py-0.5 text-[10px] font-bold text-red-700">Growing</span>}
                               <span title={s.exampleError ?? s.entities.join(' · ')} className="block max-w-[14rem] truncate text-xs font-normal text-[var(--color-text-muted)]">{s.exampleError ?? s.entities.join(' · ')}</span></td>
                             <td className={`${td} ${wrap}`}>{s.namespaces.map((n) => nameOfNs(n.id) ?? n.displayName ?? n.name).join(', ') || '—'}</td>
                             <td className={td}>{s.activeNow.toLocaleString('en-US')}</td>
@@ -198,7 +199,7 @@ export default function SignaturesPage() {
                             <td className={td}>{words ? <span className={`inline-block rounded-md px-2 py-0.5 text-xs font-semibold ${answerChip[words.answer]}`}>{answerLabel[words.answer]}</span> : '…'}</td>
                             <td className={`${td} max-w-sm`}>{trust[i]?.isError ? 'Not read' : words?.text ?? '…'}</td>
                             <td className={td}>
-                              <button type="button" onClick={() => change({ signature: keyOf(s) })} aria-label={`View ${s.reason}`} className="rounded-lg border border-[var(--color-border)] px-3 py-1.5 text-xs font-semibold text-[var(--color-primary-700)] hover:bg-[var(--color-primary-50)]">View</button>
+                              <button type="button" onClick={() => change({ signature: keyOf(s) })} aria-label={`View ${signatureReason(s.reason)}`} className="rounded-lg border border-[var(--color-border)] px-3 py-1.5 text-xs font-semibold text-[var(--color-primary-700)] hover:bg-[var(--color-primary-50)]">View</button>
                             </td>
                           </tr>
                         )
@@ -211,7 +212,7 @@ export default function SignaturesPage() {
               <p className="px-4 pb-4 text-xs text-[var(--color-text-muted)]">A signature is one kind of failure on one cloud. Trust is earned per signature and never carries over to another.</p>
             </section>
             {selected && (
-              <DetailWindow title={selected.reason} description="Failure signature" onClose={() => change({ signature: null })}>
+              <DetailWindow title={signatureReason(selected.reason)} description="Failure signature" onClose={() => change({ signature: null })}>
                 <Detail windowed s={selected} days={days} now={now} onClose={() => change({ signature: null })} links={links} />
               </DetailWindow>
             )}
