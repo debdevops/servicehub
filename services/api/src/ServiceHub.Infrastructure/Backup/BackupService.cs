@@ -26,11 +26,11 @@ namespace ServiceHub.Infrastructure.Backup;
 /// consistent point (the instant it completes); the namespace JSON file is copied as a single
 /// atomic file operation but at a different, nearby instant. See docs/BACKUP-RESTORE.md.
 /// <para>
-/// <b>Copied from 4.0.0 (unit 6.13, R11 "same as 2.6").</b> Adapted only where 4.1.0 differs: the context is
+/// <b>Unit 6.13.</b> The context is
 /// <c>ServiceHubDbContext</c> and the backup root sits under
-/// <see cref="ServiceHubDataDirectory"/>. The snapshot keeps 4.0.0's file name inside the bundle; restore reads the name from
-/// the manifest, so it never matters. The namespace-store copy is kept as it was; 4.1.0 keeps namespaces in SQLite,
-/// so that file is absent and the manifest records it as null — exactly the path 4.0.0 took after its own migration.
+/// <see cref="ServiceHubDataDirectory"/>. The snapshot has a fixed file name inside the bundle; restore reads the name from
+/// the manifest, so it never matters. The namespace-store copy remains; namespaces live in SQLite,
+/// so that file is absent and the manifest records it as null.
 /// </para>
 /// </remarks>
 public sealed class BackupService : IBackupService

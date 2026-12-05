@@ -47,8 +47,8 @@ function resultOf(r: Rule): string {
 
 /**
  * Auto Replay rules (build-plan unit E5; design `p10-auto-replay-rules`): what ServiceHub may replay without asking, how fast, and
- * whether each rule is still working — one cloud, or every connected one. The table is the overview; Manage opens the 4.2.0 rule card
- * under its row (switch, edit, delete, test, what it replayed), moved not rewritten, so no capability is lost. A rule is never tied to
+ * whether each rule is still working — one cloud, or every connected one. The table is the overview; Manage opens the rule card
+ * under its row (switch, edit, delete, test, what it replayed), so no capability is lost. A rule is never tied to
  * a namespace (`Rule` has none), so "Where" is the entity it matches. Nothing here sends a message: Replay all opens Bulk replay (F3), which
  * shows its preview first.
  */

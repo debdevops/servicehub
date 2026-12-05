@@ -5,8 +5,8 @@ import { NotFoundPage } from '../pages/NotFoundPage'
 import { NEXT_HOME, nextEntry, nextHref, nextPages, type NextPage } from './nav/navigation'
 import { NextPlaceholderPage } from './pages/NextPlaceholderPage'
 
-// Each built page is its own chunk, exactly as in the 4.2.0 router.
-// The shell (and the 52 kB of explanations it carries) loads with the first /next screen, not with the 4.2.0 core loop: the initial chunk has a budget.
+// Each built page is its own chunk, as is usual.
+// The shell (and the 52 kB of explanations it carries) loads with the first /next screen, not with the core loop: the initial chunk has a budget.
 const NextLayout = lazy(() => import('./layouts/NextLayout').then((m) => ({ default: m.NextLayout })))
 const CoveragePage = lazy(() => import('./pages/CoveragePage'))
 const HomePage = lazy(() => import('./pages/HomePage'))
@@ -71,7 +71,7 @@ const clouds = ['azure', 'aws', 'gcp']
 const tool = (id: string, cloud = 'all') => nextHref(nextEntry(id), { cloud })
 
 /**
- * Where a 4.2.0 address on the first screen went. 4.2.0 kept its tabs and panels in the query of `/` (`/?tab=dlq&provider=aws`,
+ * Where an old address on the first screen went. Old addresses kept their tabs and panels in the query of `/` (`/?tab=dlq&provider=aws`,
  * `/?panel=rules`); each is a page now. Null when the query names none of them: then this is simply the first screen.
  */
 export function legacyTarget(search: string): string | null {
@@ -88,7 +88,7 @@ export function legacyTarget(search: string): string | null {
   return null
 }
 
-/** The first screen, or the page a 4.2.0 bookmark of it now means. A bookmark must never 404 (I1). */
+/** The first screen, or the page an old bookmark of it now means. A bookmark must never 404 (I1). */
 function FirstScreen() {
   const { search } = useLocation()
   const target = legacyTarget(search)
@@ -106,7 +106,7 @@ function FromNext() {
  * The route table, derived from the navigation array and mounted at the root. Nothing is listed twice;
  * `tests/web/unit/next/navigation.test.ts` asserts the two stay in step.
  *
- * The fixed paths below it are 4.2.0 addresses, kept as redirects (ids start `legacy:`). A fixed path outranks `:cloud`, so none
+ * The fixed paths below it are old addresses, kept as redirects (ids start `legacy:`). A fixed path outranks `:cloud`, so none
  * of them can be taken for a cloud.
  */
 export const nextRoute: RouteObject = {

@@ -244,14 +244,14 @@ function RuleActivity({ rule, messageHref }: { rule: Rule; messageHref?: (dlqMes
 }
 
 /**
- * Where a rule card's links go. The 4.2.0 Home page passes nothing and keeps its own addresses; the 5.0.0 shell passes its own.
+ * Where a rule card's links go. Passing nothing keeps the default addresses; the shell passes its own.
  * `replayAll: false` hides Replay all there until the Bulk replay dialog is built in that shell (unit F3).
  */
 export interface RuleLinks {
   readonly held: (rule: Rule) => string
   readonly message: (dlqMessageId: number) => string
   readonly replayAll: boolean
-  /** Which address parameter opens Bulk replay: the 4.2.0 shell's `modal` (default) or the 5.0.0 shell's `dialog`. */
+  /** Which address parameter opens Bulk replay: `modal` (default) or the shell's `dialog`. */
   readonly bulkParam?: 'modal' | 'dialog'
 }
 

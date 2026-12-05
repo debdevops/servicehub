@@ -11,7 +11,7 @@ import { Tip } from '../Tip'
 
 /**
  * Shown when some component is not watched in the background (build-plan unit C1). It says why, from the cloud's own reason, and
- * carries the one Look now button — the same mutation the 4.2.0 Home uses, one look per namespace, never faster than the cloud allows.
+ * carries the one Look now button — one shared mutation, one look per namespace, never faster than the cloud allows.
  */
 export function NotWatchedNotice({ cloudName, provider, namespaceIds, me, onLook }: {
   cloudName: string

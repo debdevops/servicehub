@@ -111,7 +111,7 @@ public sealed class DatabaseInitializationTests : IDisposable
         var act = () => provider.InitializeServiceHubDatabaseAsync();
 
         (await act.Should().ThrowAsync<InvalidOperationException>())
-            .Which.Message.Should().Contain("not a ServiceHub 4.1.0 database").And.Contain("ServiceHub:DataDirectory");
+            .Which.Message.Should().Contain("not a database ServiceHub 5.0.0 can open").And.Contain("ServiceHub:DataDirectory");
     }
 
     [Fact]
@@ -124,7 +124,7 @@ public sealed class DatabaseInitializationTests : IDisposable
         var act = () => provider.InitializeServiceHubDatabaseAsync();
 
         (await act.Should().ThrowAsync<InvalidOperationException>())
-            .Which.Message.Should().Contain("not a ServiceHub 4.1.0 database");
+            .Which.Message.Should().Contain("not a database ServiceHub 5.0.0 can open");
     }
 
     [Fact]

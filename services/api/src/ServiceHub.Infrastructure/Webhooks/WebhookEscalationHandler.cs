@@ -7,7 +7,7 @@ using ServiceHub.Core.Interfaces;
 namespace ServiceHub.Infrastructure.Webhooks;
 
 /// <summary>
-/// Carries each <c>EscalationRaised</c> to every Slack / Teams / webhook channel the owner set up, and the configured one (units 5.5, 6.3), on 4.0.0's handler pattern.
+/// Carries each <c>EscalationRaised</c> to every Slack / Teams / webhook channel the owner set up, and the configured one (units 5.5, 6.3).
 /// Best-effort: a delivery failure is logged and never fails the escalation — the durable pending item is the truth.
 /// </summary>
 public sealed class WebhookEscalationHandler

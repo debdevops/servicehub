@@ -94,7 +94,7 @@ describe('Bulk replay (unit F3)', () => {
   })
 
   it('Replay all hands the whole list (every match, not just the ticked ones) to the same preview, and sends nothing itself', async () => {
-    // Asked for on 2026-11-22: 4.2.0's "Replay All Messages" was gone, and Replay selected needed a reason chip before it could select every match.
+    // Asked for on 2026-11-22: "Replay All Messages" was missing, and Replay selected needed a reason chip before it could select every match.
     const user = userEvent.setup()
     open(ok)
     await screen.findByRole('table', { name: /Dead-letter messages/ })

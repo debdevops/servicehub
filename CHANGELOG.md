@@ -314,7 +314,7 @@ The last planned release of ServiceHub. Development stops after 4.2.0.
 > ADR-0017) and **cannot open a 4.0.0 SQLite file**. Nothing is migrated: connected clouds,
 > rules, grants, the recovery ledger and audit trail of a 4.0.0 install stay in that install. Run 4.1.0 beside it (different port, different
 > data folder), connect your clouds again, and retire 4.0.0 when you are ready. A 4.0.0 ledger stays readable and offline-verifiable in place (export it from 4.0.0
-> and check it with `scripts/verify-recovery-chain.py`); it does not continue into 4.1.0's new chain. 4.0.0 is frozen, unchanged, in [`archive/servicehub-4.0.0/`](archive/servicehub-4.0.0/) and is
+> and check it with `scripts/verify-recovery-chain.py`); it does not continue into 4.1.0's new chain. 4.0.0 is unchanged at the [`v4.0.0` tag](https://github.com/debdevops/servicehub/tree/v4.0.0) and is
 > still published from `v4.0.x` tags.
 
 ### What 4.1.0 is

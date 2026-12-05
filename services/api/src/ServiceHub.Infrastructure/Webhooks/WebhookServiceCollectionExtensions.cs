@@ -6,7 +6,7 @@ using ServiceHub.Infrastructure.Security;
 
 namespace ServiceHub.Infrastructure.Webhooks;
 
-/// <summary>Slack, Teams and generic webhook delivery (unit 5.5), registered exactly as 4.0.0 did — SSRF guard included.</summary>
+/// <summary>Slack, Teams and generic webhook delivery (unit 5.5), registered with the SSRF guard.</summary>
 public static class WebhookServiceCollectionExtensions
 {
     /// <summary>Binds <c>Webhooks</c>, registers the three formatters, the notifier with its pinned-address handler, and the escalation handler.</summary>

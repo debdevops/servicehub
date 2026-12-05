@@ -42,9 +42,9 @@ export function BulkBar({
   onTogglePage?: () => void
   /** The one ticked message, when exactly one is: what View details opens. */
   single?: string | null
-  /** Where Replay selected goes. Default: the 4.2.0 Home with its `?modal=bulk-replay`; the 5.0.0 shell passes its own `?dialog=`. */
+  /** Where Replay selected goes. Default: `?modal=bulk-replay`; the shell passes its own `?dialog=`. */
   replayHref?: string
-  /** The 5.0.0 shell opens a message from its own list; "View details" here is the 4.2.0 drawer. */
+  /** The shell opens a message from its own list; "View details" here is the default drawer. */
   hideDetails?: boolean
   /** "Replay all N…": hands the whole list (every message that matches the filters, up to the limit) to the same preview. Never sends anything itself. */
   replayAll?: { readonly count: number; readonly capped?: boolean; readonly onOpen: () => void }

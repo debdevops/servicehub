@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 /**
  * The demo, the addresses and the core loop in the 5.0.0 layout (cutover, build-plan units I1 and I2). `next.e2e.ts` opens every
- * page; this file proves the ways IN still work (`/demo`, `/demo/<cloud>`, a 4.2.0 bookmark), that nothing leaves the browser,
+ * page; this file proves the ways IN still work (`/demo`, `/demo/<cloud>`, an old bookmark), that nothing leaves the browser,
  * and that a person can open a failed message, replay it and put the demo back.
  */
 const azureDetail = '/demo/azure/c/service-bus/demo-azure-0000-0000-000000000011'
@@ -49,7 +49,7 @@ test.describe('the demo addresses', () => {
   })
 })
 
-test.describe('4.2.0 addresses still land somewhere real', () => {
+test.describe('old addresses still land somewhere real', () => {
   for (const [old, now] of [
     ['/?tab=dlq&provider=azure', '/azure'],
     ['/?tab=active&provider=aws', '/aws/active'],

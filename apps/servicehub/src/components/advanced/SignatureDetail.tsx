@@ -17,7 +17,7 @@ import { TabBar } from '../ui/TabBar'
 import { IncidentTimeline, type StoryLinks } from './SignatureStory'
 
 /**
- * Where a signature's detail sends you. The 4.2.0 Advanced page passes nothing and keeps its own addresses; the 5.0.0 shell passes its
+ * Where a signature's detail sends you. Passing nothing keeps the default addresses; the shell passes its
  * own. `incident: false` hides the Incident tab there; the 5.0.0 shell shows it and gives it its own addresses (`story`).
  */
 export interface SignatureLinks {
@@ -29,7 +29,7 @@ export interface SignatureLinks {
   readonly story?: StoryLinks
 }
 
-/** `windowed`: it sits inside a details window (5.0.0), which supplies the frame and the ✕; the 4.2.0 page keeps its own card. */
+/** `windowed`: it sits inside a details window, which supplies the frame and the ✕; otherwise it draws its own card. */
 export function Detail({ s, days, now, onClose, links, windowed = false }: { s: Signature; days: number; now: Date; onClose: () => void; links?: SignatureLinks; windowed?: boolean }) {
   const { select } = useProviderScope()
   const navigate = useNavigate()

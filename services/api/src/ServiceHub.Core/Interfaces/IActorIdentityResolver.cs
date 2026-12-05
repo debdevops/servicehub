@@ -10,7 +10,7 @@ namespace ServiceHub.Core.Interfaces;
 /// <remarks>
 /// <para>
 /// This is the seam that lets Users arrive later without a refactor (ARCHITECTURE §4.4). Today
-/// 4.1.0 resolves three honest outcomes; the day there is a user directory, <b>one implementation
+/// ServiceHub resolves three honest outcomes; the day there is a user directory, <b>one implementation
 /// changes and everything in the product becomes named.</b>
 /// </para>
 /// <para>

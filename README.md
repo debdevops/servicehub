@@ -153,7 +153,7 @@ This table is generated from the code, and a test fails if it drifts.
 - **Only Azure confirms fixes out of the box.** AWS and Google Cloud say "verification required" until you switch on fix-confirming for that connection (its Configuration tab). Google Cloud often records no failure reason.
 - **Anyone who can reach its port is the admin.** ServiceHub does not sign the browser in. Keep it on `localhost`, or behind a private network or a sign-in proxy.
 - **Message content is stored unencrypted.** The first 500 characters of each dead-letter body, its properties and a hash are kept in the SQLite file, so protect the data folder like the queue. Cloud credentials and webhook URLs are encrypted. See [SECURITY.md](SECURITY.md).
-- **Upgrades:** 4.2.x upgrades in place (same data folder and key; take a backup first). There is no upgrade from 4.0.0: that version is frozen in [`archive/servicehub-4.0.0/`](archive/servicehub-4.0.0/).
+- **Upgrades:** 4.2.x upgrades in place (same data folder and key; take a backup first). There is no upgrade from 4.0.0; its source stays at the [`v4.0.0` tag](https://github.com/debdevops/servicehub/tree/v4.0.0).
 
 ## How it stays safe
 

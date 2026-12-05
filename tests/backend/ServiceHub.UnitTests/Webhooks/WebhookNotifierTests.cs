@@ -16,9 +16,7 @@ using ServiceHub.Core.Results;
 
 namespace ServiceHub.UnitTests.Webhooks;
 
-// Ported from 4.0.0 (unit 5.5). Unedited except: the namespace, and the bulk-operation-completed tests are not ported —
-// 4.1.0's BulkOperationStatus differs (no CompletedWithErrors), so that one notifier method was left out. Every SSRF /
-// redirect / failover test is 4.0.0's, byte for byte.
+// Unit 5.5: SSRF, redirect and failover rules for outgoing webhooks. There is no bulk-operation-completed notification.
 
 public sealed class WebhookNotifierTests
 {

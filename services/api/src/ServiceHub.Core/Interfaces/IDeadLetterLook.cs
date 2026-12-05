@@ -9,7 +9,7 @@ namespace ServiceHub.Core.Interfaces;
 /// <remarks>
 /// This is how clouds without a repeatable peek (AWS SQS, Google Pub/Sub) show their dead letters: ServiceHub
 /// never looks there on a timer, because each look counts as a delivery attempt, but a person may choose to.
-/// 4.0.0 did the same by browsing on demand; the difference is that what is seen is kept.
+/// What is seen on such a look is kept.
 /// </remarks>
 public interface IDeadLetterLook
 {

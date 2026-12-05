@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Bundle budget (4.1.0 unit 6.7): the initial chunk — the one script index.html loads first — must stay below 4.0.0's ~460 kB.
+# Bundle budget (unit 6.7): the initial chunk — the one script index.html loads first — must stay below ~460 kB.
 # It is checked on the real build output, by CI, rather than by hand. Vendors split out on purpose (react, query, charts) are
 # reported, not budgeted: they change on their own schedule and cache across releases.
 #

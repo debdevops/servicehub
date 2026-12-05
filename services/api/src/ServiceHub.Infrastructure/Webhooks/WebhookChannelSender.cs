@@ -66,7 +66,7 @@ public sealed class WebhookChannelSender : IEscalationDelivery
             : null;
         var chosen = ownerChannelId is { } wanted ? channels.Where(c => c.Id == wanted).ToList() : [];
 
-        // The one the server's configuration names (4.0.0's single-URL model) still works beside Settings' channels.
+        // The one the server's configuration names (the single-URL setting) still works beside Settings' channels.
         if (chosen.Count == 0 && _serverChannel.Enabled && !string.IsNullOrWhiteSpace(_serverChannel.Url))
         {
             var sent = await SendAsync(_serverChannel.Url, _serverChannel.Format, escalation, cancellationToken).ConfigureAwait(false);

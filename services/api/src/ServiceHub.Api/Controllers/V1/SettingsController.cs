@@ -89,7 +89,7 @@ public sealed class SettingsController : ApiControllerBase
 
         if (await DeniedUnlessAsync(GovernanceRole.Admin, null, null, "set up notifications", cancellationToken) is { } denied) return denied;
 
-        // The full SSRF check runs on every send (same guard as 4.0.0); here only the obvious is refused, in words.
+        // The full SSRF check runs on every send (the SSRF guard); here only the obvious is refused, in words.
         if (!Uri.TryCreate(request.Url?.Trim(), UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps)
         {
             return Problem(StatusCodes.Status400BadRequest, ErrorCodes.ValidationFailed, "Paste the webhook's full https:// address.");

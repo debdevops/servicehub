@@ -23,7 +23,7 @@ We aim to respond within 48 hours.
 | **5.0.x** | Current. Security reports are handled against this line. |
 | 4.2.x | Superseded by 5.0.x (same data folder and key; the move applies its migrations on start-up). |
 | 4.1.x | Superseded by 4.2.x (same database format; the move applies one migration on start-up). |
-| 4.0.x | Frozen in `archive/servicehub-4.0.0/` and still published from `v4.0.x` tags. It receives no new work, and **there is no upgrade path from 4.0.0 to 4.1.0 or later** (see the [changelog](CHANGELOG.md)). |
+| 4.0.x | No longer maintained; its source stays at the [`v4.0.0` tag](https://github.com/debdevops/servicehub/tree/v4.0.0), and **there is no upgrade path from 4.0.0 to 4.1.0 or later** (see the [changelog](CHANGELOG.md)). |
 | 3.x and older | Not supported. |
 
 ## Security Scanning
@@ -70,7 +70,7 @@ Known-vulnerable dependencies raise Dependabot security alerts and fail the CI a
 ## Security Fixes History
 
 4.1.0 is a from-scratch rewrite. The 4.1.0 row is the pre-release security review of the new code; the rows below it are earlier releases, whose files are in the
-frozen 4.0.0 tree or gone (their fixes were checked against the 4.1.0 code on 2026-10-03 — the webhook SSRF guard, the namespace allow-list and the governance
+4.0.0 source (the `v4.0.0` tag) or gone (their fixes were checked against the 4.1.0 code on 2026-10-03 — the webhook SSRF guard, the namespace allow-list and the governance
 checks are all present in it).
 
 | Version | Date | Description |

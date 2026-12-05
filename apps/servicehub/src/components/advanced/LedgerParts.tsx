@@ -63,7 +63,7 @@ export function StateChip({ state }: { state: EntryState }) {
 
 /** One entry opened: who, what happened, the evidence and the chain check. Read-only, and its links open the Simple flow. */
 /**
- * Where an entry's own links go. The 4.2.0 Advanced page passes nothing and keeps its own addresses (Home, and the Replay modal over
+ * Where an entry's own links go. Passing nothing keeps the default addresses (Home, and the Replay modal over
  * the page); the 5.0.0 shell passes its own. `replay: null` hides Replay… there until the Replay dialog is built in that shell (F2).
  */
 export interface EntryLinks {

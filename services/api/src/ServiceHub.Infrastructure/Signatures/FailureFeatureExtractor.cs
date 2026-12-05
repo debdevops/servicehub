@@ -52,7 +52,7 @@ public sealed class FailureFeatureExtractor : IFailureFeatureExtractor
             DeadLetterReason = message.DeadLetterReason ?? "Unknown",
             EntityName = message.EntityName ?? "Unknown",
             Provider = message.CloudProvider,
-            // 4.1.0 has no failure classifier yet (a category is a guess and must be badged, R3), so none is recorded.
+            // There is no failure classifier yet (a category is a guess and must be badged, R3), so none is recorded.
             FailureCategory = null,
             DeliveryCount = message.DeliveryCount,
             ExceptionType = ExtractExceptionType(message),

@@ -6,7 +6,6 @@
   "workspaces": [
     "apps/*"
   ],
-  "comment:workspaces": "archive/servicehub-4.0.0 is deliberately NOT a workspace. It has its own package.json and its own lockfile, and joining them would let one npm install change the frozen 4.0.0 tree (rule R1).",
   "scripts": {
     "dev": "npm run dev -w apps/servicehub",
     "build": "npm run build -w apps/servicehub",

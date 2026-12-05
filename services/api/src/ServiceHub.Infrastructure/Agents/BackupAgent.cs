@@ -7,7 +7,7 @@ using ServiceHub.Core.Models;
 namespace ServiceHub.Infrastructure.Agents;
 
 /// <summary>
-/// Takes a backup on a schedule (unit 6.13) — 4.0.0's <c>BackupWorker</c> as an agent, so it is listed, pausable and watched
+/// Takes a backup on a schedule (unit 6.13) — as an agent, so it is listed, pausable and watched
 /// like the others. Registered only when <c>Backup:ScheduledBackupIntervalHours</c> is above 0; off by default.
 /// </summary>
 public sealed class BackupAgent : IAgent

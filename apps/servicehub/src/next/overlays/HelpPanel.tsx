@@ -10,7 +10,7 @@ import type { NextOverlayBodyProps } from './registry'
 import { Tip } from '../components/Tip'
 import { guideClouds, guideTopic } from '../../content/guides/links'
 
-// The guide text is large; it loads only when Help opens (the 4.2.0 `GuideView` and generated guides, moved not rewritten).
+// The guide text is large; it loads only when Help opens (`GuideView` and the generated guides).
 const StepByStep = lazy(() => import('./StepByStep'))
 
 /**

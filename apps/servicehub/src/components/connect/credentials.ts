@@ -7,7 +7,7 @@ import type {
 } from '../../lib/api/namespaces'
 
 /**
- * What the Add a cloud form collects — exactly the fields 4.0.0 asked for, nothing the provider
+ * What the Add a cloud form collects — only the fields the provider needs, nothing it
  * does not need. One credential per cloud.
  */
 export interface CloudForm {

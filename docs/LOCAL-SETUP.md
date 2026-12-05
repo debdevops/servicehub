@@ -165,7 +165,7 @@ See [tests/README.md](../tests/README.md) and [CONTRIBUTING.md](../CONTRIBUTING.
 | Windows: a download is blocked (company network) | The proxy or policy blocks the .NET or Node download | Install [.NET 10](https://dotnet.microsoft.com/download/dotnet/10.0) and [Node.js 22 or 24](https://nodejs.org) yourself, then `.\run.ps1 -NoInstall` |
 | `✖ Port 5153 is held by something else (pid …)` | You pinned the port with `SERVICEHUB_API_PORT`, and another program, not a previous ServiceHub, uses it | Stop it, or pick another port (or unset the variable to let `run.sh` choose) |
 | `Another ServiceHub instance already holds the data directory` | A ServiceHub (maybe a forgotten one, or the Docker container) is using the same data folder | Stop it, or give this one its own `SERVICEHUB_DATA_DIR` |
-| `The database at '…' is not a ServiceHub 4.1.0 database` | The folder holds a 4.0.0 (or other) database. **There is no upgrade path from 4.0.0** | Point `SERVICEHUB_DATA_DIR` at an empty folder |
+| `The database at '…' is not a database ServiceHub 5.0.0 can open` | The folder holds a database that cannot be upgraded | Point `SERVICEHUB_DATA_DIR` at an empty folder |
 | `✖ Not ready after 180s` | The API did not come up | Read the error just above it; for a slow machine raise `SERVICEHUB_READY_TIMEOUT` |
 | Page loads but requests fail (proxy errors in the terminal), especially just after start | The web server is up but the API is not — still compiling, or you used `--web-only` | Wait for `✔ ServiceHub is ready`; or start the API too with `./run.sh` |
 | `This address is not one ServiceHub answers to` (HTTP 400) | You opened it by a name other than `localhost`, `127.0.0.1` or `[::1]` — a LAN address, a machine name. ServiceHub refuses other hosts so a web page on another site cannot drive it through your browser | Use `http://localhost:3000`; or, if you mean to reach it by another name, `AllowedHosts=that-name ./run.sh` |
@@ -264,7 +264,7 @@ Set these under `environment:` in `docker-compose.yml`, then `docker compose up 
 | `port is already allocated` / `address already in use` on 8080 | Something else (or an old container) uses 8080 | `docker compose down`, or change the host port in `ports:` |
 | Container restarts in a loop; logs say the encryption key is missing or wrong | Key not exported, or a different key than the one that made the data | Export the original key. If it is truly lost, the stored credentials are unrecoverable: `docker compose down -v` and start over |
 | `Another ServiceHub instance already holds the data directory` | Two containers share the volume | Stop the other one |
-| `The database … is not a ServiceHub 4.1.0 database` | The volume holds a 4.0.0 database. **There is no upgrade path from 4.0.0** | Use a fresh volume (`docker compose down -v`, or rename the volume) |
+| `The database … is not a database ServiceHub 5.0.0 can open` | The volume holds a database that cannot be upgraded | Use a fresh volume (`docker compose down -v`, or rename the volume) |
 | Build fails or is very slow | Not enough disk or memory for Docker | Free space (`docker system prune`), give Docker Desktop at least 4 GB RAM |
 | Page does not load, but `docker compose ps` says healthy | Wrong address | Use <http://localhost:8080> (not 3000 — that is track A) |
 

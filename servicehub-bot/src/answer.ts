@@ -96,8 +96,8 @@ export async function ask(kb: KnowledgeBase, rawQuestion: string, options: AskOp
     title: entry.title,
     markdown: parts.join('\n\n'),
     links,
-    // Related questions are hand-written or Help entries only: a doc heading reads badly as a question, and some guide
-    // sections still describe 4.2.0 screens. A doc section can still be the answer itself.
+    // Related questions are hand-written or Help entries only: a doc heading reads badly as a question, and guide
+    // section headings read worse still. A doc section can still be the answer itself.
     suggestions: uniqueTitles(hits.slice(1).filter((h) => h.entry.kind !== 'doc')).slice(0, 3),
     ...(live ? { live } : {}),
     source: { id: entry.id, kind: entry.kind, ref: entry.source },

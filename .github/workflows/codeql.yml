@@ -31,10 +31,6 @@ on:
     # Run full scan weekly on Sunday at 2 AM IST (8:30 PM UTC Saturday)
     - cron: '30 20 * * 6'
 
-# 4.1.0 lives at the repository root (`services/api`, `apps/servicehub`). The frozen 4.0.0 tree under archive/ is neither
-# built nor scanned here (it is excluded in .github/codeql/codeql-config.yml): until 2026-10-03 this workflow built and
-# scanned ONLY archive/servicehub-4.0.0, so no 4.1.0 code was ever analysed.
-
 jobs:
   analyze-csharp:
     name: Scan C# (.NET Backend)

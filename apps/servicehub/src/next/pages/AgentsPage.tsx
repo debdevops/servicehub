@@ -29,7 +29,7 @@ const needsLook = (a: Agent) => !a.isPaused && (a.health === 'degraded' || a.hea
  * on its own. Agents are the server's, not a cloud's, so the list is the same under every scope. Every row is drawn from `/agents`
  * (never per-agent code, so a newly registered agent appears by being registered); health comes from its cycles, never its own word.
  * **Pause** takes authority away (Operator); **Resume** gives it back and is an **Admin's** (owner decision 2026-10-19: Resume lives on this
- * page; the 4.2.0 Home's agent bar is the other place until the cutover). Both are one agent, on a click, and both are recorded with the person's name.
+ * page). Both are one agent, on a click, and both are recorded with the person's name.
  */
 export default function AgentsPage() {
   const scope = parseScope(useParams().cloud)
@@ -41,7 +41,7 @@ export default function AgentsPage() {
   const pending = usePendingWork({})
   const me = useMe().data
   const mayPause = permission(me, 'Operator', 'pause an agent')
-  // Giving authority back is an Admin's, as on the 4.2.0 Home's agent bar (owner decision 2026-10-19: it lives on this page).
+  // Giving authority back is an Admin's, (owner decision 2026-10-19: it lives on this page).
   const mayResume = permission(me, 'Admin', 'resume an agent')
 
   const all = agents.data ?? []

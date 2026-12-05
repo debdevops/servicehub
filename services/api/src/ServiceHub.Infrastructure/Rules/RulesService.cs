@@ -40,7 +40,7 @@ public sealed class RulesService : IRulesService
         _time = time ?? TimeProvider.System;
     }
 
-    /// <summary>The breaker's sample size (config <c>RecoveryEvidence:CircuitBreakerSampleSize</c>, as in 4.0.0).</summary>
+    /// <summary>The breaker's sample size (config <c>RecoveryEvidence:CircuitBreakerSampleSize</c>).</summary>
     public int SampleSize => Math.Clamp(_configuration.GetValue("RecoveryEvidence:CircuitBreakerSampleSize", DefaultSampleSize), 1, 10000);
 
     /// <summary>The breaker's floor (config <c>RecoveryEvidence:CircuitBreakerSuccessRateFloor</c>).</summary>

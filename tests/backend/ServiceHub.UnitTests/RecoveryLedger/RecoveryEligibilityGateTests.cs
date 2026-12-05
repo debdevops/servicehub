@@ -160,7 +160,7 @@ public sealed class RecoveryEligibilityGateTests : IDisposable
             BuildRequest(RecoveryOperationKind.Redrive, environment: EnvironmentType.Prod) with { Recoverability = RecoverabilityClass.R3CloudRedriveOnly });
 
         readOnly.ReasonCode.Should().Be(RecoveryEligibilityGate.ReasonConnectionReadOnly);
-        prod.Verdict.Should().Be(EligibilityVerdict.Deny, "4.1.0 ships no production elevation, so a Production change is refused");
+        prod.Verdict.Should().Be(EligibilityVerdict.Deny, "ServiceHub ships no production elevation, so a Production change is refused");
     }
 
     [Fact]

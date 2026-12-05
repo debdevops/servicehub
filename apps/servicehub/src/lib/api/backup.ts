@@ -1,7 +1,7 @@
 import { api } from './client'
 import { Intent, withIntent } from './intentHeaders'
 
-/** One backup bundle (unit 6.13) — 4.0.0's summary, unchanged. */
+/** One backup bundle (unit 6.13). */
 export interface BackupSummary {
   readonly backupId: string
   readonly createdAtUtc: string

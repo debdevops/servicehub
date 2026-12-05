@@ -32,8 +32,8 @@ internal static class RepositoryRoot
 
         while (dir is not null)
         {
-            // The root is the one holding both the archive and the new stack.
-            if (System.IO.Directory.Exists(Path.Combine(dir.FullName, "archive"))
+            // The root is the one holding both the version file and the services.
+            if (File.Exists(Path.Combine(dir.FullName, ".version"))
                 && System.IO.Directory.Exists(Path.Combine(dir.FullName, "services")))
             {
                 return dir;

@@ -6,7 +6,7 @@ using ServiceHub.Infrastructure.Signatures;
 
 namespace ServiceHub.UnitTests.Infrastructure.Signatures;
 
-/// <summary>Signs a dead letter the way 4.1.0 did (fingerprint version 1, with its tally row), so tests can start from the database an upgrade finds.</summary>
+/// <summary>Signs a dead letter the old way (fingerprint version 1, with its tally row), so tests can start from the database an upgrade finds.</summary>
 internal static class LegacySigner
 {
     public static async Task<string> AssignAsync(ServiceHubDbContext db, DlqMessage message, CancellationToken ct)

@@ -4,7 +4,7 @@ import { useAgents } from '../../hooks/useAgents'
 import { agentState } from '../lib/words'
 
 /**
- * Above every page while every acting agent is paused (4.2.0 SafetyBanners, moved). Shown only from server state, never local state, and
+ * Above every page while every acting agent is paused (the safety banner). Shown only from server state, never local state, and
  * only when ALL acting agents are paused: a partly paused Agent is named in the header instead, because something is still acting.
  * Resume lives on the Agents page, for Admins (owner decision 2026-10-19), so this links there and holds no control of its own.
  */

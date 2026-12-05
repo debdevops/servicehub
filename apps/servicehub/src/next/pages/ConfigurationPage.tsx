@@ -20,8 +20,8 @@ const asTab = (v: string | null): Tab => tabs.find((t) => t.id === v)?.id ?? 'co
 
 /**
  * Configuration (build-plan unit E9; design `p14-configuration`): how ServiceHub is set up — what it is connected to, whom it tells,
- * who may do what, how you see things, and its backups. It is not scoped to a cloud. Each tab is the 4.2.0 Settings section of the
- * same name, **moved, not rewritten** (`components/settings/SettingsModal` now exports them), so every control keeps its own
+ * who may do what, how you see things, and its backups. It is not scoped to a cloud. Each tab is the Settings section of the
+ * same name, **reused** (`components/settings/SettingsModal` now exports them), so every control keeps its own
  * permission and its own confirmation (removing a connection, the emergency stop's typed confirmation, a restore check). The
  * server still decides every one of them. Only "Add a cloud" differs: it opens this shell's Connect dialog.
  */

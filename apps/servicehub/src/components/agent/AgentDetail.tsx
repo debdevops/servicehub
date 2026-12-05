@@ -13,19 +13,19 @@ import { healthTone, healthWord } from './AgentRow'
 const kindWord = { watch: 'Watch', decide: 'Decide', act: 'Act', maintain: 'Maintain' } as const
 
 /**
- * Where an agent's detail sends you. The 4.2.0 Advanced page passes nothing and keeps its own addresses (Home, the 4.2.0 ledger); the
- * 5.0.0 shell passes its own. `resume` is where a paused agent is given its authority back: pausing only takes authority away, and
+ * Where an agent's detail sends you. Passing nothing keeps the default addresses; the
+ * shell passes its own. `resume` is where a paused agent is given its authority back: pausing only takes authority away, and
  * this panel never gives it back (ADR-0016 D3), so it names a place instead of offering a button.
  */
 export interface AgentLinks {
-  /** Where the 4.2.0 shell says to resume. Not needed where the page offers Resume itself (`resume` on `Detail`). */
+  /** Where to say to resume. Not needed where the page offers Resume itself (`resume` on `Detail`). */
   readonly resume?: { readonly to: string; readonly label: string; readonly where: string }
   readonly ledger: string
 }
 
 /**
- * `resume`, when given, is the 5.0.0 shell's own: its Agents page is where an Admin gives authority back (owner decision 2026-10-19), so a
- * paused agent offers a Resume button there instead of naming another place. Without it (the 4.2.0 Advanced page) nothing here ever gives
+ * `resume`, when given, is the shell's own: its Agents page is where an Admin gives authority back (owner decision 2026-10-19), so a
+ * paused agent offers a Resume button there instead of naming another place. Without it nothing here ever gives
  * authority back, as ADR-0016 D3 says.
  */
 export function Detail({ agent, onPause, pausing, notAllowed, links, resume, windowed = false }: {

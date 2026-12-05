@@ -1,10 +1,8 @@
 #!/usr/bin/env bash
-# Pick the codebase a release tag publishes, and refuse any tag that does not match it (ADR-0013 D6).
+# Refuse a release tag that does not match the code it publishes (ADR-0013 D6).
 #
-# Two generations live in this repo: the frozen ServiceHub 4.0.x archive (archive/servicehub-4.0.0/) and
-# ServiceHub 4.1.x and later (4.2.x, 5.x) at the repo root. A v4.0.x tag builds the archive; any later tag builds the root. The tag
-# must equal the .version of the codebase it selects — otherwise one generation would be published under the
-# other's version (e.g. archived 4.0.0 code as ":4.1.0" and ":latest").
+# Releases are 5.x, built from the repository root. The tag must equal .version — otherwise an image would be
+# published under another version's name.
 #
 # Usage: verify-release-tag.sh <ref-type> <ref-name>
 # Prints the chosen build context; when $GITHUB_OUTPUT is set, also writes context= and dockerfile= to it.
@@ -20,12 +18,12 @@ if [ "${REF_TYPE}" != "tag" ]; then
 fi
 
 TAG_VERSION="${REF_NAME#v}"
+CONTEXT="."
 case "${TAG_VERSION}" in
-  4.0.*) CONTEXT="archive/servicehub-4.0.0" ;;
-  4.1.*|4.2.*|5.*) CONTEXT="." ;;
+  5.*) ;;
   *)
-    echo "❌ Tag '${REF_NAME}' is not a release line this workflow knows (v4.0.x → archive, v4.1.x, v4.2.x and v5.x → root)."
-    echo "   A new release line needs its own build path (ADR-0013 D6)."
+    echo "❌ Tag '${REF_NAME}' is not a release line this workflow knows (v5.x)."
+    echo "   A new release line needs this script updated (ADR-0013 D6)."
     exit 1
     ;;
 esac

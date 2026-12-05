@@ -107,7 +107,7 @@ public sealed class GovernanceApiTests
         me.GetProperty("effectiveRole").GetString().Should().Be("Viewer");
         me.GetProperty("governanceActive").GetBoolean().Should().BeTrue();
 
-        // Everyone not individually restricted keeps the owner's Admin (4.0.0's seeder rule).
+        // Everyone not individually restricted keeps the owner's Admin (the seeder rule).
         (await host.Client.SendAsync(Req(HttpMethod.Post, $"/api/v1/dead-letters/{id}/replay", null, "replay-message"))).StatusCode.Should().Be(HttpStatusCode.OK);
 
         // Revoking the Viewer's only grant must NOT fall back to the owner-level Admin grant.

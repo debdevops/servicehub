@@ -13,7 +13,7 @@ namespace ServiceHub.Core.Interfaces;
 /// No method here accepts a caller-supplied actor identity string — every actor enters as a
 /// <see cref="RecoveryActor"/> resolved server-side. State transitions are enforced internally;
 /// illegal transitions and owner mismatches return a <see cref="Result{T}"/> failure, never an
-/// exception. 4.1.0 carries the core of 4.0.0's contract (unit 2.5): open, begin, execute, observe and
+/// exception. The core of the contract (unit 2.5) is: open, begin, execute, observe and
 /// close. Declining, ageing, autonomy and epochs arrive with the units that need them.
 /// </remarks>
 public interface IRecoveryLedger
@@ -102,7 +102,7 @@ public interface IRecoveryLedger
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// The live production elevation covering a namespace, or null. <b>Always null: 4.1.0 ships no
+    /// The live production elevation covering a namespace, or null. <b>Always null: ServiceHub ships no
     /// elevation</b>, so the gate denies Prod recovery (<c>PRODUCTION_ELEVATION_REQUIRED</c>) — closed,
     /// not open, until elevation is built.
     /// </summary>
@@ -183,7 +183,7 @@ public interface IRecoveryLedger
 
     /// <summary>
     /// Switches emergency stop on or off for an owner (unit 6.10): a hash-chained EmergencyStopActivated / Cleared event.
-    /// While on, the eligibility gate lets nothing act on its own. Copied from 4.0.0.
+    /// While on, the eligibility gate lets nothing act on its own.
     /// </summary>
     Task<Result<RecoveryOperation>> RecordEmergencyControlEventAsync(string ownerId, RecoveryActor actor, bool activate, string? reason, CancellationToken cancellationToken = default);
 

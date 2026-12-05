@@ -27,7 +27,7 @@ export function PurgeAction({ dlqMessageId, namespaceId, active, onPurged }: { d
       // A refusal or an unknown outcome leaves the message where it is, so the panel stays and says so beside the button.
       if (outcome.result !== 'accepted') return
       showNotice({ tone: 'good', title: 'Purged', text: outcome.message })
-      // The 5.0.0 Message dialog passes its own way of closing; the 4.2.0 drawer closes by clearing its two address parts.
+      // The Message dialog passes its own way of closing; the default closes by clearing its two address parts.
       if (onPurged) onPurged()
       else setParams((c) => { const n = new URLSearchParams(c); n.delete('message'); n.delete('view'); return n }, { replace: true })
     },

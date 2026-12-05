@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Documentation guard: every link, image and repo path a tracked Markdown file cites must exist.
 
-Why: the docs used to describe 4.0.0 paths, screens and tests that no longer existed, and nobody noticed. This fails the build when a
+Why: the docs used to describe paths, screens and tests that no longer existed, and nobody noticed. This fails the build when a
 tracked .md/llms.txt file points at something that is not in the repository.
 
 A cited path "exists" if a fresh checkout would have it (tracked, or new and not ignored) or git ignores it as a runtime/build path
 (except docs-private/, which tracked files must never cite). It never depends on what happens to be on the local disk.
 
-Checks, per tracked file (archive/ and CHANGELOG.md — a historical record — are skipped):
+Checks, per tracked file (CHANGELOG.md, a historical record, is skipped):
   * relative links and images  [text](path) · <img src="path"> · <a href="path">
   * absolute github.com/<repo>/blob/main/<path> links
   * `backticked/repo/paths` (not in docs/adr/, which records history) under the top-level folders this repository has (apps/, services/, tests/, scripts/, docs/, ...)
@@ -27,10 +27,10 @@ os.chdir(ROOT)
 # Paths that legitimately point outside this repository (a sibling repo's file named in prose).
 ALLOWED = {'docs/decisions/ADR-004-InfrastructureAttestedDlqObserver.md'}
 SKIP_FILES = {'CHANGELOG.md'}
-REPO_DIRS = ('apps', 'services', 'tests', 'scripts', 'docs', 'deploy', '.github', 'archive', 'azuredevops')
+REPO_DIRS = ('apps', 'services', 'tests', 'scripts', 'docs', 'deploy', '.github')
 
 tracked = subprocess.check_output(['git', 'ls-files', '*.md', 'llms.txt'], text=True).split('\n')
-files = [f for f in tracked if f and not f.startswith('archive/') and f not in SKIP_FILES and os.path.exists(f)]
+files = [f for f in tracked if f and f not in SKIP_FILES and os.path.exists(f)]
 
 problems = []
 

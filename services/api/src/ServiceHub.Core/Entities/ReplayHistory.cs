@@ -5,9 +5,9 @@ namespace ServiceHub.Core.Entities;
 /// points at holds the evidence and, later, the outcome; this row is the readable index over it.
 /// </summary>
 /// <remarks>
-/// 4.0.0's shape, minus its auto-replay-rule navigation and its cascade foreign key to the message: a
+/// No auto-replay-rule navigation and no cascade foreign key to the message: a
 /// history of what was done must outlive the row it was done to, exactly as the ledger does. Three
-/// columns are new for 4.1.0 — <see cref="OwnerId"/> and <see cref="NamespaceId"/> (so the list can be
+/// columns serve that: <see cref="OwnerId"/> and <see cref="NamespaceId"/> (so the list can be
 /// scoped without joining a row that may be gone) and <see cref="RecoveryEntryId"/> (the ledger entry).
 /// </remarks>
 public sealed class ReplayHistory

@@ -6,7 +6,7 @@ import { legacyTarget, nextRoute } from '@/next/router'
 import { routes } from '@/router'
 
 /**
- * The 5.0.0 navigation seam, asserted — the same guarantees `navigation.test.ts` gives the 4.2.0 array, so the new layout
+ * The navigation seam, asserted — the same guarantees `navigation.test.ts` gives any navigation array, so the layout
  * cannot drift either while it is being built.
  */
 describe('the 5.0.0 navigation array', () => {
@@ -27,7 +27,7 @@ describe('the 5.0.0 navigation array', () => {
   it('routes exactly the pages it lists — no orphan routes, no unrouted pages', () => {
     const routed = (nextRoute.children ?? [])
       .filter((child) => (child as { path?: string }).path !== '*')
-      // 4.2.0 addresses kept as redirects are not pages; the test below pins where each one goes.
+      // Old addresses kept as redirects are not pages; the test below pins where each one goes.
       .filter((child) => !child.id?.startsWith('legacy:'))
       .map((child) => ('index' in child && child.index ? '' : (child as { path: string }).path))
 
@@ -43,7 +43,7 @@ describe('the 5.0.0 navigation array', () => {
     expect(nextHref(nextEntry('connections'))).toBe('/connections')
   })
 
-  it('sends every 4.2.0 address somewhere real: a bookmark never 404s', () => {
+  it('sends every old address somewhere real: a bookmark never 404s', () => {
     expect(legacyTarget('?tab=dlq&provider=aws')).toBe('/aws')
     expect(legacyTarget('?tab=dlq')).toBe('/')
     expect(legacyTarget('?tab=active&provider=gcp')).toBe('/gcp/active')

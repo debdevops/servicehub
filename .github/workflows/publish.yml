@@ -1,7 +1,6 @@
 # Publishes a ServiceHub Docker image to GitHub Container Registry on every version tag push.
-# v4.0.x builds the ARCHIVED 4.0.0 codebase (archive/servicehub-4.0.0/); v4.1.x, v4.2.x and v5.x build the repo root. The
-# tag must equal the selected codebase's own .version (verify-release-tag.sh, ADR-0013 D6), so one
-# generation can never be published as the other's release. Main CI only builds and smoke-tests the image.
+# The tag must be a v5.x tag equal to .version (verify-release-tag.sh, ADR-0013 D6). Main CI only builds and smoke-tests
+# the image.
 #
 # Image: ghcr.io/<owner>/servicehub
 # Tags pushed per release: the full semver (X.Y.Z), the X.Y minor-version alias, and
@@ -31,8 +30,8 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - name: Select the codebase for this tag (refuses a tag that does not match it)
-        # ADR-0013 D6. v4.0.x → archive/servicehub-4.0.0, v4.1.x, v4.2.x, v5.x → repo root; the tag must equal that .version.
+      - name: Check the tag matches .version
+        # ADR-0013 D6.
         id: codebase
         run: .github/scripts/verify-release-tag.sh "${{ github.ref_type }}" "${{ github.ref_name }}"
 

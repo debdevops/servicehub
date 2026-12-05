@@ -61,15 +61,14 @@ public enum ScanOutcome
 /// <b>The rule that matters: absence is only ever concluded from a scan that could see.</b> A row is
 /// marked Resolved only when its entity was listed, peeked to the end and found without it. A failed
 /// listing, a failed or truncated peek, or an unknown entity leaves every row untouched — a provider
-/// outage must never look like a queue draining. (4.0.0 got this right for a failed <i>listing</i> and
-/// wrong for a failed <i>peek</i>: an entity whose peek failed reported "zero live" and its rows were
-/// resolved. Here that entity is unconfirmed instead.)
+/// outage must never look like a queue draining. (A failed <i>peek</i> is the easy one to get
+/// wrong: reporting "zero live" for that entity would resolve its rows. It is unconfirmed instead.)
 /// </para>
 /// <para>
 /// AWS and Google Cloud have no repeatable peek — looking at a message counts as a delivery attempt
 /// and can dead-letter it by accident — so they are not scanned unless the operator opts in with
 /// <c>DlqMonitor:AllowDestructivePeek:{Provider}</c> — or a person asks to look now
-/// (<see cref="DeadLetterLook"/>), which is how 4.0.0's on-demand browsing survives in 4.1.0.
+/// (<see cref="DeadLetterLook"/>), which is the on-demand browsing path.
 /// </para>
 /// </remarks>
 public sealed class DlqScanner

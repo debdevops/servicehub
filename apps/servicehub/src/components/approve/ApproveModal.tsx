@@ -38,7 +38,7 @@ import { pendingTotals } from '../../next/lib/pendingTotals'
  *   deletes nothing. **Not now** changes nothing: the items stay in the bell (R7).
  */
 export default function ApproveModal({ close, replayedHref = '/?tab=replayed' }: Pick<OverlayBodyProps, 'close'> & Partial<Pick<OverlayBodyProps, 'entry'>> & {
-  /** Where "See them in Replay history" goes. The 4.2.0 shell's default; the 5.0.0 shell passes its own Replay history page. */
+  /** Where "See them in Replay history" goes. There is a default; the shell passes its own Replay history page. */
   readonly replayedHref?: string
 }) {
   const [params] = useSearchParams()
@@ -80,7 +80,7 @@ export default function ApproveModal({ close, replayedHref = '/?tab=replayed' }:
   // `waiting` is that one row, so after answering it the count was always 0 and the screen said "Nothing else is waiting" with 9 others held (found live, 2026-11-19).
   // Approvals only (total also counts stopped agents and hand-offs) and, past the list's cap, counted from total — never the page length.
   // The read is every cloud unless the dialog was opened for one group, so the sentence says which (2026-12-04: "777 still waiting" on
-  // the Azure page, where 544 waited, and "Open Approve again", a 4.2.0 button).
+  // the Azure page, where 544 waited, and "Open Approve again", a button that did not exist).
   const stillWaitingNow = pending.isFetching || !pending.data ? null : pendingTotals(pending.data).approvals
   const where = group ? '' : ' across every cloud'
   if (approve.data) return <Approved results={approve.data} close={close} replayedHref={replayedHref} stillWaiting={stillWaitingNow} where={where} />

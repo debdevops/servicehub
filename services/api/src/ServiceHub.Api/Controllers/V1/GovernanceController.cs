@@ -10,12 +10,12 @@ using ServiceHub.Core.Interfaces;
 namespace ServiceHub.Api.Controllers.V1;
 
 /// <summary>
-/// Who may do what (unit 5.7): Viewer · Operator · Approver · Admin, fleet-wide or per namespace. Admin only. Adapted from
-/// 4.0.0's <c>GovernanceController</c> (grants only — its configuration export/import is not in 4.1.0).
+/// Who may do what (unit 5.7): Viewer · Operator · Approver · Admin, fleet-wide or per namespace. Admin only.
+/// Grants only: there is no configuration export or import.
 /// </summary>
 /// <remarks>
 /// <b>Turning governance on keeps everyone who is not restricted.</b> Until the first grant exists, everyone is Admin. The
-/// first grant ever also records an owner-level Admin grant — 4.0.0's seeder did the same — so a person restricting one API
+/// first grant ever also records an owner-level Admin grant; so a person restricting one API
 /// key does not lock out every other caller. A grant is revoked, never deleted: history is what stops a revoked identity
 /// falling back to the owner-level grant (the 2026-09-19 privilege-escalation fix, kept with its tests).
 /// </remarks>
@@ -65,7 +65,7 @@ public sealed class GovernanceController : ApiControllerBase
         if (first.IsFailure) return Problem(first.Error);
         if (!first.Value)
         {
-            // Turning governance on: everyone not individually restricted keeps Admin (4.0.0's seeder rule).
+            // Turning governance on: everyone not individually restricted keeps Admin (the seeder rule).
             var seed = await _grants.GrantAsync(new GrantRoleRequest(OwnerId, OwnerId, GranteeKind.User, GovernanceRole.Admin, null, null, by), cancellationToken);
             if (seed.IsFailure) return Problem(seed.Error);
         }

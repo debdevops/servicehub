@@ -5,12 +5,11 @@ import {
 } from 'lucide-react'
 
 /**
- * THE 5.0.0 navigation array — every destination of the new layout, of every kind.
+ * THE navigation array — every destination of the layout, of every kind.
  *
- * Until the cutover (build-plan unit I1, 2026-11-11) it lived beside the 4.2.0 array and was mounted under `/next`. It is now
- * the only navigation array, mounted at the root.
+ * It is mounted at the root (it lived under `/next` until build-plan unit I1, 2026-11-11).
  *
- * The rules it keeps from 4.1.0 (ARCHITECTURE §4.5): one array drives the menu, the route table, the overlay host, search and
+ * Its rules (ARCHITECTURE §4.5): one array drives the menu, the route table, the overlay host, search and
  * the breadcrumbs; adding a destination is one entry; a test asserts the router and this array cannot disagree
  * (`tests/web/unit/next/navigation.test.ts`).
  *

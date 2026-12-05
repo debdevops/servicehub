@@ -35,8 +35,8 @@ const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
 /**
  * Evidence ledger (build-plan unit E7; design `p12-evidence-ledger`): every recovery action with who did it, each step and what was
- * observed afterwards, across one cloud or all of them. The same two reads and the same words as the 4.2.0 Recovery Ledger — its entry
- * panel and Export moved to `components/advanced/LedgerParts` — so the two cannot disagree. The page investigates; it never acts:
+ * observed afterwards, across one cloud or all of them. The same two reads and the same words as the entry
+ * panel and Export in `components/advanced/LedgerParts` — so the two cannot disagree. The page investigates; it never acts:
  * "Check the chain" and Export are reads, and a Declined entry still waiting is answered on Pending approvals.
  */
 export default function LedgerPage() {

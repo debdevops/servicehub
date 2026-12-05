@@ -274,8 +274,6 @@ How-To-Use.md
 .claude/skills/e2e-verify
 
 # Playwright test artifacts
-archive/servicehub-4.0.0/apps/web/test-results/
-archive/servicehub-4.0.0/apps/web/playwright-report/
 
 
 MODEL-ROUTING-GUIDE.md
@@ -289,12 +287,12 @@ CLAUDE.md
 docs/architecture/ARCHITECTURE_VISION.md
 .claude/skills/full-e2e-and-docs-refresh
 
-# ── ServiceHub 4.1.0 ────────────────────────────────────────────────────────────────────────────
+# ── ServiceHub ──────────────────────────────────────────────────────────────────────────────────
 # The SPA build output. It is generated — by `npm run build` locally
 # and by the Docker build for a release — and never committed (ARCHITECTURE §9.3).
 services/api/src/ServiceHub.Api/wwwroot/
 
-# .NET build output for the new stack (the archive keeps its own rules)
+# .NET build output
 services/api/**/bin/
 services/api/**/obj/
 
@@ -303,11 +301,11 @@ services/api/**/obj/
 *.db-shm
 *.db-wal
 
-# Playwright (4.1.0 web app)
+# Playwright (web app)
 apps/servicehub/test-results/
 apps/servicehub/playwright-report/
 
-# 4.1.0 tests/ folder outputs
+# tests/ folder outputs
 tests/e2e/playwright-report/
 tests/e2e/test-results/
 tests/web/coverage/

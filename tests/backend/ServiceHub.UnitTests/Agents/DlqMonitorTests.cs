@@ -268,7 +268,7 @@ public sealed class DlqMonitorTests : IAsyncLifetime
     [Fact]
     public async Task A_failed_peek_is_not_read_as_an_empty_queue()
     {
-        // 4.0.0 resolved these rows: a failed peek reported "0 live", which reconciliation took as "drained".
+        // The trap: a failed peek reported as "0 live" would be taken by reconciliation as "drained".
         var (cloud, ns) = await SeedTwoActiveRows();
         cloud.PeekFailsFor.Add("orders");
 

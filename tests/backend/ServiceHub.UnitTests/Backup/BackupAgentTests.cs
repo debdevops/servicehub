@@ -24,7 +24,7 @@ public sealed class BackupAgentTests
 
     private static BackupManifest Manifest() => new()
     {
-        BackupId = "20260926-120000Z", CreatedAtUtc = DateTimeOffset.UtcNow, ServiceHubVersion = "4.1.0",
+        BackupId = "20260926-120000Z", CreatedAtUtc = DateTimeOffset.UtcNow, ServiceHubVersion = "5.0.0",
         Sqlite = new BackupFileInfo { FileName = "servicehub-dlq.db", SizeBytes = 1, Sha256 = "x" },
         IntegrityCheck = "ok", EncryptionKeyFingerprint = "f", ConsistencyNote = "n",
     };

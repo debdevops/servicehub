@@ -77,9 +77,6 @@ npm ci
 
 `/demo` runs the whole UI on made-up data — no API, no cloud, nothing sent — which is the quickest way to try a UI change.
 
-The frozen 4.0.0 codebase in `archive/servicehub-4.0.0/` is a parts bin: read it, copy from it, **never edit it and never import it**
-(an architecture test fails the build if you do).
-
 ---
 
 ## Running Tests
@@ -151,7 +148,6 @@ services/api/src/
   ServiceHub.Api             controllers, middleware, DI root, wwwroot (the built SPA — git-ignored)
 apps/servicehub/src          React 19 · Vite · TypeScript: next/nav/navigation.ts → next/router.tsx → next/pages; lib/api/* → hooks
 tests/                       backend · web · e2e (tests/README.md)
-archive/servicehub-4.0.0/    frozen 4.0.0 — a parts bin, never edited, never imported
 ```
 
 The dependency direction is `Api → Infrastructure → Core` and `Providers → Core`; nothing depends on a provider adapter but the DI root.

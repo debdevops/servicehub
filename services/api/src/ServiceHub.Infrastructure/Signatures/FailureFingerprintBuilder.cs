@@ -24,7 +24,7 @@ public sealed class FailureFingerprintBuilder : IFailureFingerprintBuilder
 
     private readonly bool _includeErrorTemplate;
 
-    /// <summary>Builds version-1 fingerprints — byte-for-byte what 4.1.0 produces.</summary>
+    /// <summary>Builds version-1 fingerprints — byte-for-byte what existing version-1 databases hold.</summary>
     public FailureFingerprintBuilder() : this(includeErrorTemplate: false)
     {
     }

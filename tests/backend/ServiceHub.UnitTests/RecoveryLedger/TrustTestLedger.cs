@@ -10,10 +10,10 @@ using ServiceHub.Infrastructure.RecoveryLedger;
 namespace ServiceHub.UnitTests.RecoveryLedger;
 
 /// <summary>
-/// Test harness for unit 4.1's ported tests (the owner-approved 2.6-style exception, 2026-09-26). 4.0.0's trust and
-/// autonomy tests record a <b>declined</b> entry and a person's <b>outcome flag</b> through ledger writes 4.1.0 does
-/// not ship. This wraps the REAL 4.1.0 ledger and supplies just those two writes — as real, hash-chained rows in the
-/// same tables, shaped exactly as 4.0.0 wrote them — under the method names the tests already call.
+/// Test harness for unit 4.1's tests. The trust and
+/// autonomy tests record a <b>declined</b> entry and a person's <b>outcome flag</b> through ledger writes the product does
+/// not ship. This wraps the REAL ledger and supplies just those two writes — as real, hash-chained rows in the
+/// same tables, shaped as real rows — under the method names the tests already call.
 /// </summary>
 internal sealed class TrustTestLedger(ServiceHubDbContext db)
 {
@@ -29,7 +29,7 @@ internal sealed class TrustTestLedger(ServiceHubDbContext db)
     public Task<Result<AutonomyGrant>> RecordAutonomyGrantTransitionAsync(string ownerId, string signatureHash, RecoveryOperationKind actionKind, AutonomyLevel previousLevel, AutonomyLevel newLevel, string reason, string? evidenceJson, string? preconditionsHash = null, CancellationToken cancellationToken = default) =>
         Real.RecordAutonomyGrantTransitionAsync(ownerId, signatureHash, actionKind, previousLevel, newLevel, reason, evidenceJson, preconditionsHash, cancellationToken);
 
-    /// <summary>An entry the gate refused before any cloud was touched: terminal, disposition Declined (4.0.0's shape).</summary>
+    /// <summary>An entry the gate refused before any cloud was touched: terminal, disposition Declined (the ledger's shape).</summary>
     public async Task<Result<RecoveryLedgerEntry>> RecordDeclinedAsync(BeginRecoveryEntryRequest request, string reasonCode, string? detailJson, CancellationToken cancellationToken = default)
     {
         var now = DateTimeOffset.UtcNow;

@@ -46,7 +46,7 @@ async function sideScrolls(page: Page) {
 /**
  * A laptop, the 1366 machine and a large monitor: nothing scrolls sideways, not even a table inside its own box. Below that
  * (1024, and a 768 tablet) the menu takes 224 px and a ten-column table may scroll inside its box; the PAGE still may not
- * (the last test). Changed with the 5.0.0 layout, which has a permanent left menu the 4.2.0 one did not.
+ * (the last test). Changed with the 5.0.0 layout, which has a permanent left menu.
  */
 const widths = [1280, 1366, 1920] as const
 

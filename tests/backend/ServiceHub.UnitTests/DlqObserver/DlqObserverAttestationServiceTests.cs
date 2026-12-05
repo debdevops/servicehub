@@ -5,7 +5,7 @@ using ServiceHub.Infrastructure.Persistence;
 
 namespace ServiceHub.UnitTests.DlqObserver;
 
-// Ported from 4.0.0 (unit 4.2) under the owner-approved 2.6-style exception: only the DbContext type in the setup changed.
+// Unit 4.2.
 
 public sealed class DlqObserverAttestationServiceTests : IDisposable
 {

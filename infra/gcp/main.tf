@@ -1,6 +1,6 @@
 # ServiceHub on Google Cloud: one small VM with NO external address, one data disk, the published container.
 # People reach ServiceHub through an IAP tunnel (`gcloud compute ssh --tunnel-through-iap`).
-# ServiceHub 4.1.0 has no sign-in, so its port is never exposed.
+# ServiceHub 5.0.0 has no sign-in, so its port is never exposed.
 
 locals {
   image = var.image != "" ? var.image : "ghcr.io/debdevops/servicehub:${var.servicehub_version}"

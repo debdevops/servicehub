@@ -232,7 +232,7 @@ describe('Approve and Decline', () => {
     expect(screen.getByRole('status')).toHaveTextContent('still in the dead-letter queue')
   })
 
-  it('counts only approvals still waiting, past the list cap, and never names a 4.2.0 tab or button (found live 2026-12-04)', async () => {
+  it('counts only approvals still waiting, past the list cap, and never names a tab or button that does not exist (found live 2026-12-04)', async () => {
     let declined = false
     const agentItem = { ...item('ag', 'x'), kind: 'agent' as const, id: 'agent:dlq-monitor', entryId: null }
     vi.mocked(api.fetchPendingWork).mockImplementation(async () => (declined

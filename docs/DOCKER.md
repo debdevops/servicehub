@@ -166,7 +166,7 @@ docker image rm ghcr.io/debdevops/servicehub:latest
 | Page shows `400` and `This address is not one ServiceHub answers to` | You opened it by a name other than `localhost`, `127.0.0.1` or `[::1]` | Use <http://localhost:8080>, or set `AllowedHosts` as in [Security](#security) |
 | Container restarts in a loop; logs say the key is missing or wrong | A different key than the one that made the data | Start it with the original key. If it is truly lost, the saved connections are unrecoverable: remove the volume and start again |
 | `Another ServiceHub instance already holds the data directory` | Two containers share the volume | Stop the other one |
-| `The database … is not a ServiceHub 4.1.0 database` | The volume holds a 4.0.0 database. There is no upgrade path | Use a fresh volume name, for example `-v servicehub-data-41:/data` |
+| `The database … is not a database ServiceHub 5.0.0 can open` | The volume holds a database that cannot be upgraded | Use a fresh volume name, for example `-v servicehub-data-5:/data` |
 | Status stays `starting` for a minute | First start runs the database setup | Wait; check `docker logs -f servicehub` |
 
 Still stuck? [Open an issue](https://github.com/debdevops/servicehub/issues/new/choose) with the output of `docker ps` and the last 50 lines of `docker logs servicehub`.

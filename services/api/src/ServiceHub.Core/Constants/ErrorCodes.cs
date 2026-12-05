@@ -234,7 +234,7 @@ public static class ErrorCodes
         public const string SendFailed = "Message.Send.Failed";
     }
 
-    /// <summary>Codes for governance grants (unit 5.7) — values unchanged from 4.0.0.</summary>
+    /// <summary>Codes for governance grants (unit 5.7).</summary>
     public static class Governance
     {
         /// <summary>The grant was not found.</summary>
@@ -247,7 +247,7 @@ public static class ErrorCodes
         public const string InsufficientRole = "Governance.InsufficientRole";
     }
 
-    /// <summary>Codes for backup and restore (unit 6.13) — values unchanged from 4.0.0.</summary>
+    /// <summary>Codes for backup and restore (unit 6.13).</summary>
     public static class Backup
     {
         /// <summary>The SQLite snapshot failed its post-copy integrity check.</summary>
