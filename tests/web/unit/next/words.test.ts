@@ -249,8 +249,8 @@ import { channelsWords, observerWords } from '@/next/lib/words'
 describe('channelsWords', () => {
   it('names every enabled channel, since a channel has no component', () => {
     expect(channelsWords(undefined)).toBe('Not read')
-    expect(channelsWords([])).toBe('No channel is set up, so only the bell tells you')
-    expect(channelsWords([{ label: '#a', enabled: false }])).toBe('No channel is set up, so only the bell tells you')
+    expect(channelsWords([])).toBe('No channel is set up, so you see it only inside ServiceHub')
+    expect(channelsWords([{ label: '#a', enabled: false }])).toBe('No channel is set up, so you see it only inside ServiceHub')
     expect(channelsWords([{ label: '#a', enabled: true }, { label: '#b', enabled: true }, { label: '#off', enabled: false }])).toBe('Every enabled channel (2): #a, #b')
   })
 })

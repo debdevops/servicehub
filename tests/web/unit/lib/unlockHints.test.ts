@@ -23,6 +23,6 @@ describe('unlock hints', () => {
       expect(h.why.length, code).toBeGreaterThan(10)
       expect(h.takes.length, code).toBeGreaterThan(10)
     }
-    expect(hintFor('SOMETHING_NEW').go?.href).toBe('/advanced/ledger?state=Waiting')
+    expect(hintFor('SOMETHING_NEW').go?.href).toBe('/all/attention')
   })
 })

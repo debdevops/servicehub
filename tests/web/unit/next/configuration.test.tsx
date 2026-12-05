@@ -84,6 +84,14 @@ describe('Configuration (unit E9)', () => {
     expect(screen.getByRole('tab', { name: 'Access' })).toHaveAttribute('aria-selected', 'true')
   })
 
+  it('names a browser session in a whole sentence, not "You are from this browser session"', async () => {
+    vi.mocked(identityApi.fetchMe).mockResolvedValue(me({ actor: { identity: 'session:abc', kind: 'user', label: 'from this browser session', isSession: true } }))
+    open('/configuration?tab=access')
+    const section = await screen.findByRole('region', { name: 'Access and security' })
+    await waitFor(() => expect(section).toHaveTextContent('You are using this browser session'))
+    expect(section).not.toHaveTextContent('You are from')
+  })
+
   it('keeps each control’s own permission: removing a connection is Admin only, and says who can grant it', async () => {
     vi.mocked(identityApi.fetchMe).mockResolvedValue(me({ governanceActive: true, effectiveRole: 'Operator', recoverRole: 'Operator' }))
     open('/configuration')

@@ -128,7 +128,7 @@ export default function LedgerPage() {
 
           {tab === 'waiting' ? (
             waiting.isError ? <p role="alert" className="px-4 py-6 text-sm">What is waiting could not be read.</p>
-              : waitingShown.length === 0 ? <p className="px-4 py-6 text-sm text-[var(--color-text-muted)]">Nothing is waiting for a person. When the Agent stops and asks, it appears here and in the bell.</p>
+              : waitingShown.length === 0 ? <p className="px-4 py-6 text-sm text-[var(--color-text-muted)]">Nothing is waiting for a person. When the Agent stops and asks, it appears here and in Needs your attention.</p>
               : (
                 <div className="overflow-x-auto">
                   <table className="w-full">

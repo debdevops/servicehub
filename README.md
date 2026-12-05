@@ -168,7 +168,7 @@ This table is generated from the code, and a test fails if it drifts.
 - **One instance per data folder.** A second instance on the same folder refuses to start. Keep the SQLite file on a local disk, not a network share.
 - **Hosting:** a small Azure VM, by [CLI](docs/HOSTING-AZURE-CLI.md) or [Portal](docs/HOSTING-AZURE-PORTAL.md) ([full runbook](docs/HOSTING-AZURE.md)). Read [App Service: should you?](docs/HOSTING-AZURE-APP-SERVICE.md) before choosing App Service. Terraform for all three clouds is in [`infra/`](infra/README.md) (not yet run against a real account).
 - **Backups:** Configuration → Backup ([Backup and restore](docs/BACKUP-RESTORE.md)).
-- **Access for others:** API keys (`X-API-KEY`), OIDC or Azure Easy Auth, with Viewer, Operator, Approver and Admin roles. It answers only to `localhost`, `127.0.0.1` and `[::1]` unless you set `AllowedHosts`. See [SECURITY.md](SECURITY.md).
+- **Access for others:** API keys (`X-API-KEY`) let a second person or a script work on the same connections, limited by Viewer, Operator, Approver or Admin roles. OIDC and Azure Easy Auth identify each signed-in person, but each of them gets a **separate workspace** with its own connections ([how access works](SECURITY.md#giving-a-person-or-a-script-access)). ServiceHub answers only to `localhost`, `127.0.0.1` and `[::1]` unless you set `AllowedHosts`. See [SECURITY.md](SECURITY.md).
 - **Cloud permissions:** read/receive on the queues you want watched; send and delete only if you want to replay and purge. Prefer managed identity, IAM roles or workload identity over long-lived keys.
 
 ## Questions people ask

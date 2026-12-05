@@ -38,5 +38,7 @@ export function Th({ children, label, context, className = 'px-2.5 py-2 text-lef
  * the buttons it holds say what they do themselves, so it takes no (i). Anything with a visible label uses `Th`.
  */
 export function ThHidden({ children, className = 'px-2.5 py-2 text-left text-xs font-semibold text-[var(--color-text-muted)]' }: { children: ReactNode; className?: string }) {
-  return <th scope="col" className={className}>{children}</th>
+  // `relative`: a screen-reader-only label is absolutely placed, and without a placed parent it escaped a scrolling table and
+  // stretched the whole page sideways at 768 px (found 2026-12-05).
+  return <th scope="col" className={`relative ${className}`}>{children}</th>
 }

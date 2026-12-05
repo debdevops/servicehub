@@ -37,10 +37,11 @@ describe('Settings', () => {
     vi.mocked(settings.fetchGrants).mockResolvedValue([])
   })
 
-  it('shows the bell locked on — it cannot be switched off (R7)', async () => {
+  it('shows telling you inside the app locked on (R7), and promises no bell: this layout has none', async () => {
     wrap(<SettingsModal />)
-    const bell = await screen.findByRole('switch', { name: 'In-app bell is always on' })
-    expect(bell).toHaveAttribute('aria-disabled', 'true')
+    const on = await screen.findByRole('switch', { name: 'Telling you inside ServiceHub is always on' })
+    expect(on).toHaveAttribute('aria-disabled', 'true')
+    expect(document.body.textContent).not.toMatch(/\bbell\b|pop-up/i)
   })
 
   it('adds a webhook channel with its address hidden as it is typed', async () => {

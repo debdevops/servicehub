@@ -36,7 +36,11 @@ export default function SendMessageModal({ close }: Pick<OverlayBodyProps, 'clos
   const { selected } = useProviderScope()
   const [params] = useSearchParams()
   const all = useNamespaces().data ?? []
+  // A connection declared able to send comes first, a read-only one last: the first in the list is what the window opens on, and
+  // a sign-in-only connection listed first opened it on a connection with no queues at all (found live, 2026-12-05).
+  const sendRank = (v: boolean | null | undefined) => (v === true ? 0 : v === false ? 2 : 1)
   const candidates = all.filter((n) => (!selected || n.provider === selected) && n.environment !== 'prod')
+    .sort((a, b) => sendRank(a.canSend) - sendRank(b.canSend))
   const hiddenProd = all.some((n) => (!selected || n.provider === selected) && n.environment === 'prod')
   const [nsId, setNsId] = useState(() => candidates.find((n) => n.id === params.get('ns'))?.id ?? candidates[0]?.id ?? '')
   const ns = candidates.find((n) => n.id === nsId) ?? candidates[0]
@@ -53,7 +57,7 @@ export default function SendMessageModal({ close }: Pick<OverlayBodyProps, 'clos
   if (candidates.length === 0) {
     return (
       <p className="text-sm">
-        {hiddenProd ? 'Every namespace here is marked Production, and ServiceHub 4.1.0 does not send into production.' : 'Connect a cloud first — there is nowhere to send to yet.'}
+        {hiddenProd ? 'Every namespace here is marked Production, and ServiceHub does not send into production.' : 'Connect a cloud first — there is nowhere to send to yet.'}
       </p>
     )
   }
@@ -85,6 +89,7 @@ export default function SendMessageModal({ close }: Pick<OverlayBodyProps, 'clos
             {targets.map((e) => <option key={e.name} value={e.name}>{e.name}{e.kind === 'topic' ? ' (topic)' : ''}</option>)}
           </Select>
           {entities.data && targets.length === 0 && <span className="mt-1 block text-xs text-[var(--color-text-muted)]">No queues or topics were found here.</span>}
+          {entities.isError && <span role="alert" className="mt-1 block text-xs text-[#b91c1c]">Its queues and topics could not be listed: {toProblem(entities.error).message}</span>}
         </div>
       </div>
       <label className="block">
@@ -112,7 +117,7 @@ export default function SendMessageModal({ close }: Pick<OverlayBodyProps, 'clos
           </button>
         </div>
       </fieldset>
-      {hiddenProd && <p className="text-xs text-[var(--color-text-muted)]">Production namespaces are not listed: ServiceHub 4.1.0 does not send into production.</p>}
+      {hiddenProd && <p className="text-xs text-[var(--color-text-muted)]">Production namespaces are not listed: ServiceHub does not send into production.</p>}
       <NotAllowed reason={may.reason} />
       <div aria-live="polite">
         {send.isSuccess && <p className="rounded-lg bg-[var(--color-success-light,#ecfdf5)] px-3 py-2 text-sm">{send.data.detail} It will show on the Active tab once the cloud lists it.</p>}

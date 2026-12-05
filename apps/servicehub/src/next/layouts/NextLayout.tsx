@@ -116,7 +116,7 @@ export function NextLayout() {
   return (
     <div className="min-h-screen bg-[var(--color-surface-muted)]">
       <header className={`flex min-h-[var(--header-height)] flex-wrap items-center gap-x-4 gap-y-2 px-5 py-2 text-white ${cloudHeaderClass[scope]}`}>
-        <span className="text-lg font-bold">ServiceHub <span className="font-semibold text-white/80">{import.meta.env.VITE_APP_VERSION}</span></span>
+        <Link to={NEXT_HOME} className="rounded text-lg font-bold text-white hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">ServiceHub</Link>
         <span className="text-sm font-semibold">{cloudLabel[scope]}</span>
         <HeaderStatus />
       </header>

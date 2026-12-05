@@ -68,7 +68,7 @@ The **(i)** icons on headings and columns are there on purpose: hover or focus o
 4. **Open a message.** Press **Open** on a row. **Why it failed** says what the cloud recorded. **Body**, **Properties**, **History** are the message exactly as stored. ServiceHub never changes it.
 5. **Preview a replay.** Press **Replay…** (or `R`). Read the preview: where it goes, which checks ran. Press **Cancel**. Nothing moved.
 6. **Replay it for real** (in the demo nothing is sent anywhere). Press **Replay 1 message**. Then open **Replay history** and find the outcome words **Watching**, **Verified**, **Came back**.
-7. **Meet the Agent's questions.** Open **Pending approvals**. Each row is a replay the Agent *wanted* to do and stopped on. **Review** it, then **Approve** or **Decline…** (a reason is required to decline).
+7. **Meet the Agent's questions.** Switch to **All clouds** (in the demo nothing is waiting on Azure), then open **Pending approvals**. Each row is a replay the Agent *wanted* to do and stopped on. **Review** it, then **Approve** or **Decline…** (a reason is required to decline).
 8. **See what is learned.** **Failure signatures** groups failures by how they fail. **Auto Replay rules** shows what the Agent may do by itself.
 9. **Find the safety switch.** Open **Emergency stop** to read what it stops, then close it without switching anything on.
 

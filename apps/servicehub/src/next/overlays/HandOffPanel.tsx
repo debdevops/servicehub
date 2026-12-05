@@ -83,7 +83,7 @@ export default function HandOffPanel({ close }: NextOverlayBodyProps) {
         <Row label="Since">{formatWhen(item.since, now)} ({formatAgo(item.since, now)})</Row>
         <Row label="Why it stops">{item.reason}</Row>
         {familyWords(item.family) && <Row label="Family"><span className="rounded-md bg-purple-50 px-2 py-0.5 text-xs font-semibold text-purple-800">{familyWords(item.family)}</span></Row>}
-        <Row label="Who was told">Every enabled notification channel, and the bell (see Configuration)</Row>
+        <Row label="Who was told">Every enabled notification channel (see Configuration). It stays in Needs your attention</Row>
         <Row label="Where to look next">The consumer of {item.entity ? entityLabel(item.entity, null) : 'this queue'}, then the queue itself in {cloud}’s own console</Row>
       </dl>
 

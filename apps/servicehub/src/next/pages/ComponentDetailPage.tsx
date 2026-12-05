@@ -208,7 +208,8 @@ function Detail({ cloudKey: cloud, componentKey, namespaceId }: { cloudKey: NonN
 
           {!c.watched && ns.data && <NotWatchedNotice cloudName={cloudName} provider={ns.data.provider} namespaceIds={[namespaceId]} me={me.data} onLook={refresh} />}
 
-          <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_24rem]">
+          {/* The side column sits beside the tables only on a wide screen, as on Home: at 1366 it left them 700 px and cut off "View". */}
+          <div className="grid grid-cols-1 gap-4 min-[1700px]:grid-cols-[minmax(0,1fr)_24rem]">
             <div className="min-w-0 space-y-4">
               <EntityTable component={c} active={activeOf} transfer={transferOf} detail={detail} />
               <TransferDeadLetters namespaceId={namespaceId} places={transferPlaces} />

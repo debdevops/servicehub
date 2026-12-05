@@ -251,7 +251,7 @@ public sealed partial class MessagesController : ApiControllerBase
         if (ns.Environment == Core.Enums.EnvironmentType.Prod)
         {
             return Problem(StatusCodes.Status409Conflict, ErrorCodes.CapabilityUnavailable,
-                "This namespace is marked Production. ServiceHub 4.1.0 does not send messages into production — send test messages to a Dev or UAT namespace.");
+                "This namespace is marked Production. ServiceHub does not send messages into production — send test messages to a Dev or UAT namespace.");
         }
 
         if (ns.CanSend == false)

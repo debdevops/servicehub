@@ -20,6 +20,7 @@ Until this release it was served under `/next`; it is now the app.
 
 ### Changed — Home and pictures
 
+- **The header says “ServiceHub” and links to Home.** It no longer shows the version number.
 - **Pictures and videos re-shot for the new Home.** The README stills, all three cloud guides (`docs/clouds/*.md` and the in-app Help) and the six walkthrough videos in `docs/media/` now show the current screens.
 - **Home, from the new design.** The four tiles are tinted (pink for "Needs your attention", green for the new **Cloud health** tile, "1 / 1 Component connected"). The PaaS components table now has Status (Connected, or "+ Added") and Permissions (Read only, Read + Send) as separate columns, and **View** with a three-dot menu that holds Deallocate. "Items that need your attention" shows the five oldest as Decision and Next action, with a "View all N" link to Needs your attention (the full table with family and owner stays there). From 1650 px wide, How ServiceHub works, Failure signatures and Evidence sit in a column on the right.
 
@@ -80,6 +81,13 @@ Until this release it was served under `/next`; it is now the app.
 
 ### Fixed
 
+- **Unblock links in the Replay and Review windows did nothing, or went to the wrong place.** “Settings” and “Connections” changed the address and opened nothing; four others pointed at old-layout addresses. Each now opens a page or window of this layout.
+- **A bell that is not there.** Configuration → Notifications showed an “In-app bell and pop-up” switch, and four other sentences pointed at “the bell”. 5.0.0 has none: they now say Needs your attention.
+- **Send a test message opened on a connection that cannot send.** A sign-in-only connection listed first left the queue list empty with no reason given. A connection that can send is now chosen first, and a list that cannot be read says why.
+- **The Service Bus Overview scrolled the whole page sideways at 768 px.** A hidden “Actions” column label escaped its table.
+- **An old version number in messages.** “ServiceHub 4.1.0 does not send into production” no longer names a version.
+- **A Service Bus connection’s Overview cut off “View” at 1366 px** (and 1280): the side column left the entity table about 700 px. The column now sits beside the tables only from 1700 px, as on Home. The demo now reports a transfer dead-letter count on Azure, as Azure does, so the layout test can see it.
+- **“You are from this browser session” (Configuration → Access) and “Recorded as from this browser session” (Replay)** are whole sentences now.
 - `docs/RECOVERY-EVIDENCE.md`, `BACKUP-RESTORE.md` and `ENCRYPTION-KEY-ROTATION.md` named "Advanced → Recovery Ledger", which 5.0.0 does not have; they now say Evidence ledger.
 - **Supply chain:** every GitHub Action in every workflow is pinned to a commit (Dependabot keeps them current); `npm audit` is clean (minimatch patched in dev tooling).
 - **CI:** the workflow file is now `ci.yml` (job names unchanged, so required checks still match), and a Windows job runs `run.ps1`; CI fails if it fails.
@@ -141,6 +149,8 @@ Until this release it was served under `/next`; it is now the app.
 
 ### Documentation
 
+- **Sign-in is described as it behaves.** OIDC and Azure Easy Auth give each signed-in identity its own workspace; they do not share one set of connections under different roles. README, SECURITY (new section *Giving a person or a script access*) and both Azure hosting guides say so. API keys are the way to share.
+- Fixed a dead link in the Azure hosting guide, three links to removed 4.1.0 videos in this file, and the bug report form’s pointer to a version label that no longer exists.
 - **New walkthrough videos for each cloud** (`docs/media/<cloud>-short.mp4`, about two minutes: the pain and what ServiceHub gives a person who works in that cloud, then the message list, detail, a replay preview, proof afterwards and how the Agent earns autonomy; `<cloud>-full.mp4`, about six minutes: every PaaS component of that cloud and every function; plus a GIF preview), recorded on 5.0.0 with `scripts/docs-shots/videos5.mjs` and built with `build-videos5.sh`. The README block that said the videos were from 4.2.0 is replaced.
 - **README rewritten for 5.0.0:** the pain and how ServiceHub resolves it, how to start on macOS, Linux and Windows, how to check it works and run the tests, the Docker steps, and a table of the three cloud guides.
 - **New [user guide](docs/USER-GUIDE.md)** for someone who has never used ServiceHub or a message queue: the problem in plain words, the map of the app, a fifteen-minute first run, "I want to…", a glossary.
@@ -321,7 +331,7 @@ four read-only Advanced pages** instead of thirty-odd screens.
 - **Evidence:** a hash-chained recovery ledger with an offline verifier and *Export evidence*; backup and restore from Settings; credentials encrypted at
   rest with key rotation.
 - **Tell a person:** bell, toast, and Slack / Teams / generic webhook delivery to every enabled channel, behind an SSRF guard.
-- **Step-by-step guides** for Azure, AWS and Google Cloud, with annotated real screenshots of every control, in the app's Help and in `docs/clouds/`, and a captioned walkthrough video per cloud (about five minutes: all of Simple mode, replaying one, a few or everything, then the switch to Advanced) — [Azure](docs/media/azure.mp4) · [AWS](docs/media/aws.mp4) · [Google Cloud](docs/media/gcp.mp4).
+- **Step-by-step guides** for Azure, AWS and Google Cloud, with annotated real screenshots of every control, in the app's Help and in `docs/clouds/`, and a captioned walkthrough video per cloud (about five minutes: all of Simple mode, replaying one, a few or everything, then the switch to Advanced) (those files were replaced by the 5.0.0 videos).
 
 ### Not in 4.1.0
 

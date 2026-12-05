@@ -58,6 +58,12 @@ describe('Replay dialog (unit F2)', () => {
     } as never)
   })
 
+  it('records a browser session in words that read: not "Recorded as from this browser session"', async () => {
+    vi.mocked(identityApi.fetchMe).mockResolvedValue(me({ actor: { identity: 'session:abc', kind: 'user', label: 'from this browser session', isSession: true } }))
+    open('/azure?dialog=replay&id=7')
+    expect(await screen.findByText('Recorded as this browser session')).toBeInTheDocument()
+  })
+
   it('reads the message from ?dialog=replay&id= and shows the proposal BEFORE anything is sent', async () => {
     open('/azure?dialog=replay&id=7')
     const dialog = await screen.findByRole('dialog')

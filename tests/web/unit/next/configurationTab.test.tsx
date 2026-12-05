@@ -114,10 +114,10 @@ describe('the Configuration tab (unit D6)', () => {
     expect(within(own).getByRole('link', { name: 'Change' })).toHaveAttribute('href', '/configuration')
   })
 
-  it('says only the bell tells you when no channel is set up', async () => {
+  it('says it is seen only inside ServiceHub when no channel is set up', async () => {
     vi.mocked(settingsApi.fetchSettings).mockResolvedValue(settings([]))
     open()
-    expect(await screen.findByText('No channel is set up, so only the bell tells you')).toBeInTheDocument()
+    expect(await screen.findByText('No channel is set up, so you see it only inside ServiceHub')).toBeInTheDocument()
   })
 
   it('says it could not read the channels rather than guessing', async () => {

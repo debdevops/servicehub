@@ -71,6 +71,23 @@ describe('Send a test message (unit F8)', () => {
     expect(sent()[0]).toMatchObject({ namespaceId: 'ns-azure', entity: 'orders-queue', isTopic: false })
   })
 
+  it('opens on a connection that can send, not on a sign-in-only one listed before it', async () => {
+    vi.mocked(namespacesApi.fetchNamespaces).mockResolvedValue([ns({ id: 'ns-signin', name: 'azure-sign-in', canSend: null }), ns({ canSend: true })])
+    open('/azure?dialog=send')
+    const dialog = await screen.findByRole('dialog')
+    await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Send' })).toBeEnabled())
+    expect(namespacesApi.fetchEntities).toHaveBeenCalledWith('ns-azure')
+    expect(namespacesApi.fetchEntities).not.toHaveBeenCalledWith('ns-signin')
+  })
+
+  it('says why when a connection’s queues cannot be listed, instead of showing an empty box', async () => {
+    vi.mocked(namespacesApi.fetchEntities).mockRejectedValue(new Error('boom'))
+    open('/azure?dialog=send&ns=ns-azure')
+    const dialog = await screen.findByRole('dialog')
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Its queues and topics could not be listed')
+    expect(within(dialog).getByRole('button', { name: 'Send' })).toBeDisabled()
+  })
+
   it('does not offer a Production connection, and says why', async () => {
     vi.mocked(namespacesApi.fetchNamespaces).mockResolvedValue([ns({ environment: 'prod' })])
     open('/azure?dialog=send&ns=ns-azure')

@@ -90,7 +90,7 @@ ServiceHub defends against these scenarios:
   telemetry
 - **A web page driving a local instance (DNS rebinding):** ServiceHub has no login, so on its own a malicious page that re-points its own domain at `127.0.0.1` could call the whole API from your browser as the Administrator. ServiceHub refuses any request whose `Host` is not `localhost`, `127.0.0.1` or `[::1]` (health endpoints excepted); set `AllowedHosts` (semicolon-separated, `*.example.com` wildcards) when you reach it by another name, and `*` only if you mean to turn the check off
 - **Another website using your browser (cross-site requests):** a changing request that the browser marks as coming from another site is refused (`403 cross_site_request`); reads, ServiceHub's own page and non-browser tools (curl, scripts, the MCP tool) are unaffected
-- **Delegated access going too far:** API keys, OIDC and Azure Easy Auth identify *who* acted, and roles granted
+- **Delegated access going too far:** API keys name *who* acted, and roles granted
   under Configuration → Access (Viewer, Operator, Approver, Admin) limit what a key holder may do — a Viewer key is refused a backup (`403`),
   and a wrong key is refused (`401`)
 
@@ -116,6 +116,25 @@ ServiceHub does NOT defend against:
   who can reach one instance is assumed to be on the same team
 - **Compromise of the host:** if the server is compromised, the encryption key is at risk; rotate
   the key immediately if the server is breached (see below)
+
+## Giving a person or a script access
+
+**API keys share one workspace.** A caller with a key sees the same connections and records as the browser session, under the key's own name.
+
+1. Add the key in configuration and restart ServiceHub:
+
+   ```bash
+   Security__Authentication__ApiKeys__0__Key=<a long random value>
+   Security__Authentication__ApiKeys__0__Description=ops-bot
+   ```
+
+2. Open **Configuration → Access** and grant that name a role (Viewer, Operator, Approver or Admin). The first grant switches roles on. **A key or session that has not been given a role keeps full access**, so grant every key you want limited.
+3. The caller sends the key in the `X-API-KEY` header. A key that is not configured is refused (`401`). With no keys configured the header is ignored.
+
+**OIDC and Azure Easy Auth give each person a separate workspace.** OIDC bearer tokens (`Security__Oidc__Enabled`, `Security__Oidc__Authority`, `Security__Oidc__Audience`) and Azure Easy Auth (on automatically when App Service
+authentication is on; `Security__EasyAuth__TrustClientPrincipalHeader` for another proxy that strips and sets the header itself) identify the person, and their data is kept under that identity. A person who signs in does **not** see
+connections, rules or history created by the browser session or by anyone else, and starts as Admin of their own empty workspace. Do not rely on them to share one ServiceHub among a team: for shared data with different roles, use
+API keys, for example added per person by your authenticating proxy on every request. Switching sign-in on for an instance that already has connections hides them from signed-in users until it is switched off again.
 
 ## Key rotation and credential backup
 

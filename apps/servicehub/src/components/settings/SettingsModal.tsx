@@ -1,7 +1,7 @@
 import { withoutDrawers } from '../../lib/urlState'
 import { InfoTip } from '../ui/InfoTip'
 import { sectionHelp } from '../../content/sections'
-import { Bell, Cloud, DatabaseBackup, KeyRound, Link2, Lock, OctagonAlert, SlidersHorizontal, Trash2 } from 'lucide-react'
+import { Bell, Cloud, DatabaseBackup, Inbox, KeyRound, Link2, Lock, OctagonAlert, SlidersHorizontal, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useMe } from '../../hooks/useIdentity'
@@ -37,7 +37,7 @@ const h2 = 'text-[17px] font-bold text-[var(--color-text)]'
 
 /**
  * Settings (unit 6.3, `?modal=settings`): connections, notifications, preferences, access and backup (6.13) — one scrolling modal, nothing
- * else. The bell is shown locked on (R7). Emergency stop lives in Access & security, Admin only, with a typed confirmation
+ * else. The in-app list is shown locked on (R7). Emergency stop lives in Access & security, Admin only, with a typed confirmation
  * (owner decision O3). No users section (deferred). Every control does something; there is no "coming soon" switch that works.
  */
 export default function SettingsModal() {
@@ -136,12 +136,12 @@ export function Notifications({ data, admin }: { data: api.Settings; admin: { al
       <p className="mb-3 text-sm text-[var(--color-text-muted)]">Sent only when the Agent stops and needs a person — never for routine activity.</p>
       <ul className="divide-y divide-[var(--color-border)]">
         <li className="flex items-center gap-3 py-3">
-          <Bell className="h-5 w-5 text-[var(--color-primary-600)]" aria-hidden="true" />
+          <Inbox className="h-5 w-5 text-[var(--color-primary-600)]" aria-hidden="true" />
           <div className="flex-1">
-            <p className="font-semibold">In-app bell and pop-up</p>
-            <p className="text-xs text-[var(--color-text-muted)]">Always on. It can’t be switched off, so it can never be switched off by mistake.</p>
+            <p className="font-semibold">In ServiceHub</p>
+            <p className="text-xs text-[var(--color-text-muted)]">Needs your attention and the counts in the menu show what is waiting. This is always on.</p>
           </div>
-          <span role="switch" aria-checked="true" aria-disabled="true" aria-label="In-app bell is always on" className="flex h-6 w-11 items-center rounded-full bg-[var(--color-primary-600)] px-0.5 opacity-70"><span className="ml-auto h-5 w-5 rounded-full bg-white" /></span>
+          <span role="switch" aria-checked="true" aria-disabled="true" aria-label="Telling you inside ServiceHub is always on" className="flex h-6 w-11 items-center rounded-full bg-[var(--color-primary-600)] px-0.5 opacity-70"><span className="ml-auto h-5 w-5 rounded-full bg-white" /></span>
         </li>
         {data.notifications.serverChannel && (
           <li className="flex items-center gap-3 py-3">
@@ -277,7 +277,8 @@ export function Access({ data }: { data: api.Settings }) {
       <h2 className={`${h2} flex items-center`}>Access &amp; security<InfoTip help={sectionHelp.settings.access} /></h2>
       <div className="rounded-xl border border-[var(--color-border)] p-4 text-sm">
         <p>
-          You are <b>{me?.actor.label ?? '…'}</b>
+          {/* A session's label is "from this browser session": "You are from this browser session" was what this said (found live, 2026-12-05). */}
+          {me?.actor.isSession ? <>You are using <b>this browser session</b></> : <>You are <b>{me?.actor.label ?? '…'}</b></>}
           {me?.governanceActive ? <> with the <b>{me.effectiveRole ?? 'no'}</b> role.</> : <> — roles are not switched on, so everyone can do everything.</>}
         </p>
         <p className="mt-1">Credentials are <b>encrypted at rest</b> · key <span className="font-mono">{data.security.keyFingerprint}</span></p>

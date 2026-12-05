@@ -76,6 +76,12 @@ describe('the 5.0.0 shell', () => {
     expect(screen.getByText(new RegExp(`Not built yet — unit ${page.id === 'component-detail' ? componentTabs[0].unit : page.unit}`))).toBeInTheDocument()
   })
 
+  it('names the product in the header, without a version, and links it to Home from any cloud', async () => {
+    await open('/azure/attention')
+
+    expect(within(screen.getByRole('banner')).getByRole('link', { name: 'ServiceHub' })).toHaveAttribute('href', '/')
+  })
+
   it('answers an address that names no page with the not-found screen, inside the shell', async () => {
     await open('/azure/c/service-bus/ns-1/extra/deeper')
     expect(await screen.findByRole('heading', { level: 1, name: /doesn’t exist/ })).toBeInTheDocument()

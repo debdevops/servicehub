@@ -43,7 +43,12 @@ export const namespaces: readonly Route[] = [
       namespaceId: ns.id,
       entities: (w.entities[ns.id] ?? [])
         .filter((e) => !params.kind || e.kind === params.kind)
-        .map((e) => ({ ...e, deadLetterMessages: counts && e.kind !== 'topic' ? activeIn(w, ns.id, e.name).length : null })),
+        .map((e) => ({
+          ...e,
+          deadLetterMessages: counts && e.kind !== 'topic' ? activeIn(w, ns.id, e.name).length : null,
+          // Service Bus answers a transfer dead-letter count for every queue and subscription, so the demo's Azure does too: the column must show.
+          transferDeadLetterMessages: ns.provider === 'azure' && e.kind !== 'topic' ? 0 : null,
+        })),
     }
   }],
   // A demo has no cloud to read limits from, and inventing a lock duration would be a made-up fact: it says "not read".

@@ -326,7 +326,7 @@ export function outcomeFootnote(canProve: boolean): string {
 export function channelsWords(channels: readonly { label: string; enabled: boolean }[] | undefined): string {
   if (channels === undefined) return 'Not read'
   const on = channels.filter((c) => c.enabled)
-  if (on.length === 0) return 'No channel is set up, so only the bell tells you'
+  if (on.length === 0) return 'No channel is set up, so you see it only inside ServiceHub'
   return `Every enabled channel (${on.length}): ${on.map((c) => c.label).join(', ')}`
 }
 

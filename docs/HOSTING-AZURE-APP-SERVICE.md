@@ -60,7 +60,9 @@ Pick one. The first is the easiest.
 
 **A. Entra ID sign-in (built-in "Easy Auth")**
 
-Portal: App → **Settings → Authentication → Add identity provider → Microsoft**, *Require authentication*, *HTTP 302 redirect*. Restrict to your tenant, and in the Entra app registration set **Assignment required = Yes** and assign only the people who should be Administrators.
+> **Each signed-in person gets a separate workspace.** Connections, rules and history belong to the identity that created them: a second person who signs in sees an empty ServiceHub, and anything created before sign-in was switched on is not shown to signed-in users. This option suits **one operator**. To share one set of data with a team, see [Giving a person or a script access](../SECURITY.md#giving-a-person-or-a-script-access).
+
+Portal: App → **Settings → Authentication → Add identity provider → Microsoft**, *Require authentication*, *HTTP 302 redirect*. Restrict to your tenant, and in the Entra app registration set **Assignment required = Yes** and assign only the people who should use it (each is Administrator of their own workspace).
 
 ```bash
 az webapp auth microsoft update -g $RG -n $APP --client-id <app-reg-id> --issuer https://login.microsoftonline.com/<tenant-id>/v2.0 --yes
