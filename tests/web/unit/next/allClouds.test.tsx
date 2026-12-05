@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as agentsApi from '@/lib/api/agents'
@@ -50,7 +50,8 @@ describe('Home for all clouds (unit C2)', () => {
   it('asks for every cloud at once, not one call per cloud', async () => {
     open([azure()])
     await screen.findByRole('heading', { name: 'All clouds' })
-    expect(componentsApi.fetchComponents).toHaveBeenCalledWith(undefined)
+    // The heading is drawn before the read starts; on a slow runner the call had not happened yet (CI, 2026-12-05: 0 calls).
+    await waitFor(() => expect(componentsApi.fetchComponents).toHaveBeenCalledWith(undefined))
     expect(componentsApi.fetchComponents).not.toHaveBeenCalledWith('azure')
   })
 
