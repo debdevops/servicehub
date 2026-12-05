@@ -81,6 +81,10 @@ Until this release it was served under `/next`; it is now the app.
 
 ### Fixed
 
+- **A replay that took more than 30 seconds was cut off by the browser.** On a deep Pub/Sub backlog, finding the message takes longer than that; the page gave up,
+  the server’s work was cancelled, and the attempt was left as “no recorded answer” for a person to settle. Replay, approve, purge, redrive and send now wait up
+  to five minutes, and a request that does time out says it may still be running instead of “ServiceHub could not reach its API”. Closing or reloading the tab
+  while one is being sent still cancels it.
 - **Review, opened on one approval, said “Nothing else is left waiting.”** It counted only the rows it was opened on, so the remainder was always none while
   hundreds were held. The footer and the Decline step now say how many other replays stay waiting.
 - **An approval that sent nothing read like a success.** “0 replays sent, each recorded with your name. Each is now being watched…” now reads “No replay was
@@ -171,6 +175,7 @@ Until this release it was served under `/next`; it is now the app.
 
 ### Tests
 
+- A health-check test now counts how many checks run at once instead of timing them; its two-second ceiling failed on a loaded machine.
 - Unit and browser tests for the 5.0.0 shell: overlay host, roles, words, Replay history, Auto Replay rules, Send dialog, Failure signatures, Step Functions and Workflows,
   and accessibility (axe, with colour contrast) of the Logic Apps, Event Grid and Kinesis pages.
 - A layout gate for the 5.0.0 shell that puts real-length names into the narrow cards (the demo's short names hid the defect).

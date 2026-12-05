@@ -1,4 +1,4 @@
-import { api } from './client'
+import { api, CLOUD_WORK_TIMEOUT_MS } from './client'
 import { Intent, withIntent } from './intentHeaders'
 
 /**
@@ -117,7 +117,7 @@ export interface SendInput {
 
 /** Puts one new message onto a queue or topic (unit 6.14). Refused in Production. */
 export async function sendMessage({ namespaceId, ...input }: SendInput): Promise<{ accepted: boolean; detail: string }> {
-  return (await api.post<{ accepted: boolean; detail: string }>(`/namespaces/${namespaceId}/messages`, input, { headers: withIntent(Intent.SendMessage) })).data
+  return (await api.post<{ accepted: boolean; detail: string }>(`/namespaces/${namespaceId}/messages`, input, { headers: withIntent(Intent.SendMessage), timeout: CLOUD_WORK_TIMEOUT_MS })).data
 }
 
 export interface ScheduledMessage {

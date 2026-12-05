@@ -286,6 +286,9 @@ try {
       await cap('Replay', 'Press Replay: the message goes back to its queue')
       await click(dlg().getByRole('button', { name: /^Replay 1 message/ }).last()); await wait(5000)
       await cap('Sent back', C.proves ? 'Sent back. ServiceHub now watches that it stays out' : 'Sent back. The result will read “verification required”', 'sent back is not the same as fixed')
+      // A Pub/Sub replay with a deep backlog can take well over 25 s to find its message. Leaving the page before it answers cancels the
+      // request and leaves an attempt with no recorded answer (found 2026-12-05), so wait for the window to say it is done.
+      await dlg().getByRole('button', { name: 'Done' }).first().waitFor({ timeout: 180000 })
       await wait(4200); await click(dlg().getByRole('button', { name: 'Done' }).first()); await wait(900)
     })
     await scene('bulk', async () => {
