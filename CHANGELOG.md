@@ -175,6 +175,7 @@ Until this release it was served under `/next`; it is now the app.
 
 ### Tests
 
+- The two guide pictures of the Review window (Azure, Google Cloud) were taken again; they showed the old “Nothing else is left waiting” line.
 - A health-check test now counts how many checks run at once instead of timing them; its two-second ceiling failed on a loaded machine.
 - Unit and browser tests for the 5.0.0 shell: overlay host, roles, words, Replay history, Auto Replay rules, Send dialog, Failure signatures, Step Functions and Workflows,
   and accessibility (axe, with colour contrast) of the Logic Apps, Event Grid and Kinesis pages.

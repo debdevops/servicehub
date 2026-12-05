@@ -159,7 +159,7 @@ await step('17-review', async () => {
   if (!(await r.count())) { console.log('no approval waiting on', CLOUD); return }
   await r.click(); await page.waitForTimeout(4000)
   await shot(page, f('17-review'), [
-    { n: 1, loc: page.getByRole('dialog').getByText('The Agent stopped and asked you').first(), t: 'Why the Agent stopped: this kind of failure has not yet earned automatic replay, so a person decides.' },
+    { n: 1, loc: page.getByRole('dialog').getByText('The Agent stopped and asked you', { exact: true }).first(), t: 'Why the Agent stopped: this kind of failure has not yet earned automatic replay, so a person decides.' },
     { n: 2, loc: page.getByRole('dialog').getByRole('button', { name: /^Decline/ }).first(), t: 'Decline needs a reason. Nothing is sent, and the reason goes in the ledger.' },
     { n: 3, loc: page.getByRole('dialog').getByRole('button', { name: /^Approve/ }).first(), t: 'Approve replays the messages listed here, once, through the same safety gate as a manual replay.' },
   ])

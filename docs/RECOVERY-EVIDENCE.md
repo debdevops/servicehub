@@ -36,7 +36,8 @@ Executing → Discarded                    a purge was accepted (deliberate dest
 ```
 
 **An attempt with no recorded answer.** A replay writes its entry as `Executing` *before* it calls the cloud, then records the answer. If ServiceHub stops in between, the
-cloud may or may not have put the message back, and the dead letter can still look active. So:
+cloud may or may not have put the message back, and the dead letter can still look active. The same happens when the request is cancelled before the cloud answers, for example when the
+tab that sent it is closed or reloaded. So:
 
 - At startup, every `Executing` entry that began **before this process started** becomes `ExecutionUnknown`. One instance runs at a time (the instance lock), so such an entry cannot belong to a
   live call. It is neither a success nor a failure, it stays open, and a restart never changes it again.
