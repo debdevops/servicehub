@@ -81,6 +81,11 @@ Until this release it was served under `/next`; it is now the app.
 
 ### Fixed
 
+- **Review, opened on one approval, said “Nothing else is left waiting.”** It counted only the rows it was opened on, so the remainder was always none while
+  hundreds were held. The footer and the Decline step now say how many other replays stay waiting.
+- **An approval that sent nothing read like a success.** “0 replays sent, each recorded with your name. Each is now being watched…” now reads “No replay was
+  confirmed as sent.”, followed by why.
+- **The Review window cut off its “Waiting” column at laptop widths** on real message ids and long reason names. The reason now wraps between words.
 - **Unblock links in the Replay and Review windows did nothing, or went to the wrong place.** “Settings” and “Connections” changed the address and opened nothing; four others pointed at old-layout addresses. Each now opens a page or window of this layout.
 - **A bell that is not there.** Configuration → Notifications showed an “In-app bell and pop-up” switch, and four other sentences pointed at “the bell”. 5.0.0 has none: they now say Needs your attention.
 - **Send a test message opened on a connection that cannot send.** A sign-in-only connection listed first left the queue list empty with no reason given. A connection that can send is now chosen first, and a list that cannot be read says why.

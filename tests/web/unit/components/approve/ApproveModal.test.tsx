@@ -264,6 +264,25 @@ describe('Approve and Decline', () => {
     expect(screen.getByRole('status')).not.toHaveTextContent('Nothing else is waiting')
   })
 
+  it('opened on one row, never says nothing else is waiting while others are, before anything is answered (found live 2026-12-05)', async () => {
+    vi.mocked(api.fetchPendingWork).mockResolvedValue({ items: [item('e1', 'orders-sqs'), item('e2', 'payments-sqs')], total: 348, approvals: 348, handOffs: 0, byProvider: [], agents: 0 })
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(<QueryClientProvider client={client}><MemoryRouter initialEntries={['/?modal=approve&entry=e1']}><ApproveModal entry={{} as never} close={close} /></MemoryRouter></QueryClientProvider>)
+    expect(await screen.findByText(/347 other replays stay waiting across every cloud/)).toBeInTheDocument()
+    expect(screen.queryByText(/Nothing else is left waiting/)).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Decline…' }))
+    expect(screen.getByText(/347 other replays stay waiting for you across every cloud/)).toBeInTheDocument()
+  })
+
+  it('says nothing was confirmed sent, never "being watched", when every approval is refused (found live 2026-12-05)', async () => {
+    vi.mocked(api.approvePending).mockRejectedValue(new Error('refused'))
+    open()
+    await userEvent.click(await screen.findByRole('button', { name: /^Approve 2/ }))
+    const result = await screen.findByText('No replay was confirmed as sent.')
+    expect(result.closest('[role="status"]')).not.toHaveTextContent(/being watched|0 replays sent/)
+    expect(screen.getAllByText(/It is still waiting\./)).toHaveLength(2)
+  })
+
   it('Go back from Decline returns to Approve without changing anything', async () => {
     open()
     await userEvent.click(await screen.findByRole('button', { name: 'Decline…' }))
