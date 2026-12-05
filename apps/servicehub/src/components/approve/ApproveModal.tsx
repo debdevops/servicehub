@@ -1,6 +1,7 @@
 import { Bot, Check, CircleAlert, Clock, FileText, Search, TriangleAlert, X } from 'lucide-react'
 import { useQueries, useQuery } from '@tanstack/react-query'
 import { useMe } from '../../hooks/useIdentity'
+import { PAGE_SIZES, usePageSize } from '../../lib/pageSize'
 import { permission } from '../../lib/permissions'
 import { UnlockHint } from '../UnlockHint'
 import { NotAllowed } from '../ui/NotAllowed'
@@ -25,6 +26,7 @@ import { RetryLink } from '../ui/RetryLink'
 import { Skeleton } from '../ui/Skeleton'
 import { Select } from '../ui/Select'
 import ResolveUnknownBody from './ResolveUnknownModal'
+import { pendingTotals } from '../../next/lib/pendingTotals'
 
 /**
  * Approve and Decline (5.10) — `?modal=approve&group=<cloud>:<namespace>` or `&entry=<id>`. One modal, five doors: the bell,
@@ -35,21 +37,26 @@ import ResolveUnknownBody from './ResolveUnknownModal'
  * - **Approve N** replays each through the one gated route, as you, and records your name. **Decline…** needs a reason and
  *   deletes nothing. **Not now** changes nothing: the items stay in the bell (R7).
  */
-export default function ApproveModal({ close }: OverlayBodyProps) {
+export default function ApproveModal({ close, replayedHref = '/?tab=replayed' }: Pick<OverlayBodyProps, 'close'> & Partial<Pick<OverlayBodyProps, 'entry'>> & {
+  /** Where "See them in Replay history" goes. The 4.2.0 shell's default; the 5.0.0 shell passes its own Replay history page. */
+  readonly replayedHref?: string
+}) {
   const [params] = useSearchParams()
   const group = params.get('group')
   const entry = params.get('entry')
+  // A person's own ticked list from a page (`entries=a,b,c`): exactly those and no others. Absent, `group` / `entry` decide as before.
+  const chosenEntries = params.get('entries')?.split(',').filter(Boolean)
   const [groupProvider, groupNamespace] = group ? group.split(':') : []
   const pending = usePendingWork(group && groupProvider !== '?' && groupNamespace && groupNamespace !== '?' ? { provider: groupProvider as CloudProvider, namespaceId: groupNamespace } : {})
   const waiting = (pending.data?.items ?? []).filter((i) =>
-    i.kind === 'approval' && (entry ? i.entryId === entry : group ? `${i.provider ?? '?'}:${i.namespaceId ?? '?'}` === group : true))
+    i.kind === 'approval' && (chosenEntries ? chosenEntries.includes(i.entryId ?? '') : entry ? i.entryId === entry : group ? `${i.provider ?? '?'}:${i.namespaceId ?? '?'}` === group : true))
 
   const unresolvedNow = !!entry && !!pending.data?.items.some((i) => i.kind === 'unresolved' && i.entryId === entry)
   const [wasUnresolved, setWasUnresolved] = useState(false)
   useEffect(() => { if (unresolvedNow) setWasUnresolved(true) }, [unresolvedNow])
   const [unticked, setUnticked] = useState<ReadonlySet<string>>(new Set())
   const [page, setPage] = useState(1)
-  const [pageSize, setPageSize] = useState<number>(DEFAULT_PAGE_SIZE)
+  const [pageSize, setPageSize] = usePageSize()
   const [progress, setProgress] = useState(0)
   const [declining, setDeclining] = useState(false)
   const [why, setWhy] = useState('')
@@ -69,19 +76,26 @@ export default function ApproveModal({ close }: OverlayBodyProps) {
   // removes the item from the list, and without this the person would never see that it was recorded (found in a live run).
   if (entry && (unresolvedNow || wasUnresolved)) return <ResolveUnknownBody close={close} />
   if (approve.isPending) return <Sending done={progress} total={approve.variables?.entryIds.length ?? 0} />
-  if (approve.data) return <Approved results={approve.data} close={close} stillWaiting={pending.isFetching ? null : (entry ? waiting.length : (pending.data?.total ?? null))} />
+  // "Still waiting" is everything in the queue this screen read, never just the rows this screen was opened on: opened on one row (entry=…),
+  // `waiting` is that one row, so after answering it the count was always 0 and the screen said "Nothing else is waiting" with 9 others held (found live, 2026-11-19).
+  // Approvals only (total also counts stopped agents and hand-offs) and, past the list's cap, counted from total — never the page length.
+  // The read is every cloud unless the dialog was opened for one group, so the sentence says which (2026-12-04: "777 still waiting" on
+  // the Azure page, where 544 waited, and "Open Approve again", a 4.2.0 button).
+  const stillWaitingNow = pending.isFetching || !pending.data ? null : pendingTotals(pending.data).approvals
+  const where = group ? '' : ' across every cloud'
+  if (approve.data) return <Approved results={approve.data} close={close} replayedHref={replayedHref} stillWaiting={stillWaitingNow} where={where} />
   if (decline.isSuccess) {
     const n = decline.variables?.entryIds.length ?? 0
-    const left = pending.isFetching ? null : (entry ? waiting.length : (pending.data?.total ?? null))
+    const left = stillWaitingNow
     return (
       <div className="space-y-4 text-sm" role="status">
         <p className="flex items-center gap-2 text-base font-semibold"><Check className="h-5 w-5 text-[var(--color-success)]" aria-hidden="true" /> Declined {n.toLocaleString()} {n === 1 ? 'replay' : 'replays'}.</p>
         <ul className="list-disc space-y-1 pl-5 text-[var(--color-text-muted)]">
           <li>Nothing was replayed and nothing was deleted; the {n === 1 ? 'message is' : 'messages are'} still in the dead-letter queue.</li>
-          <li>Your reason is recorded in the Ledger with your name.</li>
+          <li>Your reason is recorded in the evidence ledger with your name.</li>
           <li>The Agent won’t ask about {n === 1 ? 'it' : 'them'} again unless {n === 1 ? 'it fails' : 'they fail'} again.</li>
         </ul>
-        {left !== null && left > 0 && <p><b>{left.toLocaleString()}</b> {left === 1 ? 'replay is' : 'replays are'} still waiting for you. Open Approve again for the next ones.</p>}
+        {left !== null && left > 0 && <p><b>{left.toLocaleString()}</b> {left === 1 ? 'replay is' : 'replays are'} still waiting for approval{where}. Pending approvals lists the next ones.</p>}
         {left === 0 && <p>Nothing else is waiting for you.</p>}
         <button type="button" onClick={close} className="rounded-lg border border-[var(--color-border)] px-3.5 py-2 font-semibold">Close</button>
       </div>
@@ -119,7 +133,7 @@ export default function ApproveModal({ close }: OverlayBodyProps) {
   const canProve = namespaces.data?.find((n) => n.id === first.namespaceId)?.capabilities?.canProveDlqAbsence
   const may = permission(me.data, 'Approver', 'answer what the Agent asked', { recover: true, namespaceId: first.namespaceId ?? undefined })
   // The API may hold more than this window carries; say so rather than let "all" mean "some".
-  const total = entry ? waiting.length : Math.max(pending.data?.total ?? 0, waiting.length)
+  const total = (entry || chosenEntries) ? waiting.length : Math.max(pending.data?.total ?? 0, waiting.length)
   const restStay = total - chosen.length
   const now = new Date()
   const checksSummary = proposal.data ? `${proposal.data.checks.filter((c) => c.state === 'passed').length} of ${proposal.data.checks.length} passed` : undefined
@@ -239,14 +253,14 @@ export default function ApproveModal({ close }: OverlayBodyProps) {
 
       {approve.isError && <p role="alert" className="text-[#b91c1c]">That didn’t go through. Nothing changed — try again.</p>}
 
-      <footer className="sticky bottom-0 z-10 -mx-5 -mb-4 border-t border-[var(--color-border)] bg-[var(--color-surface)] px-5 py-3">
+      <footer className="sticky -bottom-4 z-10 -mx-5 -mb-4 border-t border-[var(--color-border)] bg-[var(--color-surface)] px-5 py-3">
         {declining ? (
           <section aria-label="Decline these replays" className="space-y-2.5">
             <div>
               <p className="text-base font-bold text-[#7f1d1d]">Decline {chosen.length.toLocaleString()} {chosen.length === 1 ? 'replay' : 'replays'}?</p>
               <ul className="mt-1 list-disc space-y-0.5 pl-5 text-[12.5px] text-[var(--color-text-muted)]">
                 <li>Nothing is replayed and nothing is deleted. The {chosen.length === 1 ? 'message stays' : 'messages stay'} in the dead-letter queue.</li>
-                <li>Your reason and your name are recorded in the Ledger.</li>
+                <li>Your reason and your name are recorded in the evidence ledger.</li>
                 <li>The Agent won’t ask about {chosen.length === 1 ? 'it' : 'them'} again unless {chosen.length === 1 ? 'it fails' : 'they fail'} again.</li>
                 {restStay > 0 && <li>{restStay.toLocaleString()} other {restStay === 1 ? 'message stays' : 'messages stay'} waiting for you.</li>}
               </ul>
@@ -394,9 +408,8 @@ function MessagePanel({ dlqMessageId }: { dlqMessageId: number | null }) {
   )
 }
 
-/** Rows per page — 5 fits a short window without scrolling, 10 is the default. Every message can still be ticked at once, on any page. */
-const PAGE_SIZES = [5, 10, 20, 50] as const
-const DEFAULT_PAGE_SIZE = 10
+// Rows per page are the app's own (`usePageSize`: 10, 25 or 50, 25 by default) — every grid pages the same way. Every message can still
+// be ticked at once, on any page.
 
 /** One row per waiting replay, named by what a person recognises: the message's own id, its queue and what failed. */
 function Items({ items, unticked, onToggle, selectedId, onPick, sameEntity }: { items: readonly PendingWorkItem[]; unticked: ReadonlySet<string>; onToggle: (id: string) => void; selectedId: string; onPick: (id: string) => void; sameEntity: string | null }) {
@@ -455,14 +468,14 @@ function Sending({ done, total }: { done: number; total: number }) {
   )
 }
 
-function Approved({ results, close, stillWaiting }: { results: readonly { entryId: string; ok: boolean; error?: string }[]; close: () => void; stillWaiting: number | null }) {
+function Approved({ results, close, stillWaiting, replayedHref, where }: { results: readonly { entryId: string; ok: boolean; error?: string }[]; close: () => void; stillWaiting: number | null; replayedHref: string; where: string }) {
   const ok = results.filter((r) => r.ok).length
   const failed = results.filter((r) => !r.ok)
   return (
     <div className="space-y-4 text-sm" role="status">
       <p className="flex items-center gap-2 text-base font-semibold"><Check className="h-5 w-5 text-[var(--color-success)]" aria-hidden="true" /> {ok} {ok === 1 ? 'replay' : 'replays'} sent, each recorded with your name.</p>
-      <p className="text-[var(--color-text-muted)]">Each is now being watched to see whether it stays fixed — follow it on the Replayed tab.</p>
-      {stillWaiting !== null && stillWaiting > 0 && <p><b>{stillWaiting.toLocaleString()}</b> {stillWaiting === 1 ? 'replay is' : 'replays are'} still waiting for you. Open Approve again for the next ones.</p>}
+      <p className="text-[var(--color-text-muted)]">Each is now being watched to see whether it stays fixed — follow it in Replay history.</p>
+      {stillWaiting !== null && stillWaiting > 0 && <p><b>{stillWaiting.toLocaleString()}</b> {stillWaiting === 1 ? 'replay is' : 'replays are'} still waiting for approval{where}. Pending approvals lists the next ones.</p>}
       {stillWaiting === 0 && <p>Nothing else is waiting for you.</p>}
       {failed.length > 0 && (
         <ul className="space-y-1 rounded-xl border border-[#fecaca] bg-[#fef2f2] p-3">
@@ -470,7 +483,7 @@ function Approved({ results, close, stillWaiting }: { results: readonly { entryI
         </ul>
       )}
       <div className="flex gap-2">
-        <Link to="/?tab=replayed" onClick={close} className="rounded-lg bg-[var(--color-primary-600)] px-3.5 py-2 font-semibold text-white">See them in Replayed</Link>
+        <Link to={replayedHref} onClick={close} className="rounded-lg bg-[var(--color-primary-600)] px-3.5 py-2 font-semibold text-white">See them in Replay history</Link>
         <button type="button" onClick={close} className="rounded-lg border border-[var(--color-border)] px-3.5 py-2 font-semibold">Close</button>
       </div>
     </div>

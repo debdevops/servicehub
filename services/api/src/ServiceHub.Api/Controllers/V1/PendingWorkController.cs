@@ -40,13 +40,16 @@ public sealed class PendingWorkController : ApiControllerBase
         _bus = bus;
     }
 
+    /// <summary>The most items one response carries; <c>total</c> and <c>byProvider</c> always count every item.</summary>
+    public const int MaxListLimit = 500;
+
     /// <summary>The pending work the caller may see, most urgent first. Narrow with a cloud, namespace, environment or reason code.</summary>
     [HttpGet]
     [ProducesResponseType(typeof(PendingWorkPage), StatusCodes.Status200OK)]
     public async Task<IActionResult> List(
         [FromQuery] CloudProviderType? provider, [FromQuery] Guid? namespaceId, [FromQuery] EnvironmentType? environment,
         [FromQuery] string? reason, [FromQuery] int? limit, CancellationToken cancellationToken) =>
-        Ok(await _pending.ListAsync(new PendingWorkScope(OwnerId, AllowedNamespaceIds, provider, namespaceId, environment, reason), limit ?? 100, cancellationToken));
+        Ok(await _pending.ListAsync(new PendingWorkScope(OwnerId, AllowedNamespaceIds, provider, namespaceId, environment, reason), Math.Clamp(limit ?? 100, 1, MaxListLimit), cancellationToken));
 
     /// <summary>Just the numbers — the bell's badge and "2 waiting, both on AWS".</summary>
     [HttpGet("count")]

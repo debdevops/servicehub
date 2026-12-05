@@ -76,9 +76,16 @@ public sealed class AutonomyEvaluationAgentTests : IDisposable
             NullLogger<AutonomyEvaluationAgent>.Instance);
     }
 
+    private INamespaceRepository? _namespaces;
+
     private IServiceProvider BuildScope()
     {
         var services = new ServiceCollection();
+        if (_namespaces is not null)
+        {
+            services.AddSingleton(_namespaces);
+        }
+
         services.AddSingleton<IRecoveryLedger>(_recoveryLedger);
         services.AddSingleton<IRecoveryTrustScoringService>(_trustScoring);
         // SweepOwnerAsync's circuit-breaker step (SweepAutoReplayCircuitBreakersAsync) resolves
@@ -319,6 +326,91 @@ public sealed class AutonomyEvaluationAgentTests : IDisposable
         grantAfterSecondSweep.CurrentLevel.Should().Be(AutonomyLevel.Unattended);
     }
 
+    // ── Settings changed since trust was earned (plan G2) ──────────────────
+
+    /// <summary>Puts a connection in the repository and says the signature was last seen on it.</summary>
+    private async Task<Namespace> GivenSignatureOnConnectionAsync(string ownerId, string signatureHash)
+    {
+        var created = Namespace.Create("orders-bus", "Endpoint=sb://orders-bus.servicebus.windows.net/;SharedAccessKeyName=k;SharedAccessKey=abc=", ownerId: ownerId);
+        created.IsSuccess.Should().BeTrue();
+        var ns = created.Value;
+        var repository = new Mock<INamespaceRepository>();
+        repository.Setup(r => r.GetByIdAsync(ns.Id, It.IsAny<CancellationToken>())).ReturnsAsync(Result<Namespace>.Success(ns));
+        _namespaces = repository.Object;
+        _dbContext.NamespaceSignatures.Add(new NamespaceSignature
+        {
+            NamespaceId = ns.Id, OwnerId = ownerId, SignatureHash = signatureHash, FirstSeenAt = DateTimeOffset.UtcNow, LastSeenAt = DateTimeOffset.UtcNow,
+            OccurrenceCount = 1, DominantDeadletterReason = "r", EntityName = "orders-dlq", TopTermsJson = "[]",
+        });
+        await _dbContext.SaveChangesAsync();
+        return ns;
+    }
+
+    [Fact]
+    public async Task SweepOwnerAsync_Promotion_RemembersTheSettingsItWasEarnedUnder()
+    {
+        await SeedRecoveredEntriesAsync(OwnerA, "sig-earned", count: 10, "body");
+        var ns = await GivenSignatureOnConnectionAsync(OwnerA, "sig-earned");
+
+        await CreateWorker().SweepOwnerAsync(BuildScope(), OwnerA, CancellationToken.None);
+
+        var grant = await _dbContext.AutonomyGrants.SingleAsync(g => g.SignatureHash == "sig-earned");
+        grant.CurrentLevel.Should().Be(AutonomyLevel.Standing);
+        grant.PreconditionsHash.Should().Be(TrustPreconditions.Fingerprint(ns));
+    }
+
+    [Fact]
+    public async Task A_promotion_and_the_settings_it_was_earned_under_are_one_save()
+    {
+        // PR #208 review: the fingerprint was written after the promotion was saved; a crash in between left a promoted grant with no
+        // fingerprint, which a settings change never demotes. The transition itself now carries it.
+        (await _recoveryLedger.RecordAutonomyGrantTransitionAsync(
+            OwnerA, "sig-atomic", RecoveryOperationKind.Replay, AutonomyLevel.Approve, AutonomyLevel.Standing, "earned", null, "fp-1")).IsSuccess.Should().BeTrue();
+        (await _dbContext.AutonomyGrants.AsNoTracking().SingleAsync(g => g.SignatureHash == "sig-atomic")).PreconditionsHash.Should().Be("fp-1");
+
+        (await _recoveryLedger.RecordAutonomyGrantTransitionAsync(
+            OwnerA, "sig-atomic", RecoveryOperationKind.Replay, AutonomyLevel.Standing, AutonomyLevel.Unattended, "earned more", null, "fp-2")).IsSuccess.Should().BeTrue();
+        (await _recoveryLedger.RecordAutonomyGrantTransitionAsync(
+            OwnerA, "sig-atomic", RecoveryOperationKind.Replay, AutonomyLevel.Unattended, AutonomyLevel.Standing, "slipped", null)).IsSuccess.Should().BeTrue();
+        (await _dbContext.AutonomyGrants.AsNoTracking().SingleAsync(g => g.SignatureHash == "sig-atomic")).PreconditionsHash
+            .Should().Be("fp-2", "still above approval: it keeps what it was earned under");
+
+        (await _recoveryLedger.RecordAutonomyGrantTransitionAsync(
+            OwnerA, "sig-atomic", RecoveryOperationKind.Replay, AutonomyLevel.Standing, AutonomyLevel.Approve, "back to approval", null)).IsSuccess.Should().BeTrue();
+        (await _dbContext.AutonomyGrants.AsNoTracking().SingleAsync(g => g.SignatureHash == "sig-atomic")).PreconditionsHash.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task SweepOwnerAsync_SettingsChangedSinceItWasEarned_GoesBackToApprovalWithAReasonInTheLedger()
+    {
+        await SeedRecoveredEntriesAsync(OwnerA, "sig-changed", count: 10, "body");
+        await GivenSignatureOnConnectionAsync(OwnerA, "sig-changed");
+        (await _recoveryLedger.RecordAutonomyGrantTransitionAsync(
+            OwnerA, "sig-changed", RecoveryOperationKind.Replay, AutonomyLevel.Approve, AutonomyLevel.Standing, "seeded at L4", null)).IsSuccess.Should().BeTrue();
+        await _recoveryLedger.SetAutonomyGrantPreconditionsAsync(OwnerA, "sig-changed", RecoveryOperationKind.Replay, "earned-under-other-settings");
+
+        await CreateWorker().SweepOwnerAsync(BuildScope(), OwnerA, CancellationToken.None);
+
+        var grant = await _dbContext.AutonomyGrants.AsNoTracking().SingleAsync(g => g.SignatureHash == "sig-changed");
+        grant.CurrentLevel.Should().Be(AutonomyLevel.Approve, "the evidence alone would have kept L4; the changed settings take it back");
+        grant.PreconditionsHash.Should().BeNull();
+        (await _dbContext.RecoveryEvents.Where(e => e.EventType == RecoveryEventType.AutonomyGrantDemoted).Select(e => e.DetailJson).ToListAsync())
+            .Should().ContainSingle().Which.Should().Contain("settings changed");
+    }
+
+    [Fact]
+    public async Task SweepOwnerAsync_TrustEarnedBeforeThePreconditionColumnExisted_IsNeverDemotedByIt()
+    {
+        await SeedRecoveredEntriesAsync(OwnerA, "sig-old", count: 10, "body");
+        await GivenSignatureOnConnectionAsync(OwnerA, "sig-old");
+        (await _recoveryLedger.RecordAutonomyGrantTransitionAsync(
+            OwnerA, "sig-old", RecoveryOperationKind.Replay, AutonomyLevel.Approve, AutonomyLevel.Standing, "seeded at L4", null)).IsSuccess.Should().BeTrue();
+
+        await CreateWorker().SweepOwnerAsync(BuildScope(), OwnerA, CancellationToken.None);
+
+        (await _dbContext.AutonomyGrants.AsNoTracking().SingleAsync(g => g.SignatureHash == "sig-old")).CurrentLevel.Should().Be(AutonomyLevel.Standing);
+    }
+
     // ── Demotion ────────────────────────────────────────────────────────────
 
     [Fact]
@@ -426,11 +518,11 @@ public sealed class AutonomyEvaluationAgentTests : IDisposable
             .ReturnsAsync(CloudProviderType.Azure);
         ledgerMock.Setup(l => l.RecordAutonomyGrantTransitionAsync(
                 OwnerA, "sig-racing", RecoveryOperationKind.Replay, AutonomyLevel.Approve, AutonomyLevel.Standing,
-                It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+                It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(new DbUpdateConcurrencyException("lost the concurrency race"));
         ledgerMock.Setup(l => l.RecordAutonomyGrantTransitionAsync(
                 OwnerA, "sig-fine", RecoveryOperationKind.Replay, AutonomyLevel.Approve, AutonomyLevel.Standing,
-                It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+                It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result<AutonomyGrant>.Success(new AutonomyGrant
             {
                 OwnerId = OwnerA,
@@ -457,7 +549,7 @@ public sealed class AutonomyEvaluationAgentTests : IDisposable
 
         ledgerMock.Verify(l => l.RecordAutonomyGrantTransitionAsync(
             OwnerA, "sig-fine", RecoveryOperationKind.Replay, AutonomyLevel.Approve, AutonomyLevel.Standing,
-            It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Once,
+            It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Once,
             "the signature after the one that lost its race must still be evaluated");
     }
 

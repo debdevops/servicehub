@@ -4,6 +4,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
+using ServiceHub.Core.Constants;
 using ServiceHub.Core.DTOs.Requests;
 using ServiceHub.Core.Entities;
 using ServiceHub.Core.Enums;
@@ -22,13 +23,16 @@ namespace ServiceHub.Infrastructure.Dlq;
 /// <param name="Resolved">Rows marked as no longer in the queue.</param>
 /// <param name="Unconfirmed">Entities the scan could not fully confirm; their rows were left exactly as they were.</param>
 /// <param name="Reason">One plain sentence for a skipped or failed scan.</param>
+/// <param name="Unread">Entities (full names) whose dead-letter queue could not be read at all this time — not sampled, failed. A subset of
+/// <paramref name="Unconfirmed"/>. Empty when every read worked.</param>
 public sealed record NamespaceScanResult(
     ScanOutcome Outcome,
     int EntitiesExamined = 0,
     int NewMessages = 0,
     int Resolved = 0,
     int Unconfirmed = 0,
-    string? Reason = null);
+    string? Reason = null,
+    IReadOnlyList<string>? Unread = null);
 
 /// <summary>How a namespace scan ended.</summary>
 public enum ScanOutcome
@@ -41,6 +45,12 @@ public enum ScanOutcome
 
     /// <summary>Could not be scanned this time. Nothing was changed.</summary>
     Failed,
+
+    /// <summary>
+    /// Nothing to scan: the connection holds no message store (an Azure sign-in connection made only to read Logic Apps or Event Grid).
+    /// Not a failure and not a cloud left unwatched.
+    /// </summary>
+    NoStore,
 }
 
 /// <summary>
@@ -70,10 +80,15 @@ public sealed class DlqScanner
     // Up to 50 batches of PeekBatchSize (5,000 messages per entity per scan). A scan that ends full at
     // the cap has not seen the whole queue and says so.
     private const int MaxScanBatchesPerEntity = 50;
+
+    /// <summary>The most messages one scan records per entity. A scan that ends full at this has not seen the whole queue.</summary>
+    internal const int MaxMessagesPerEntityScan = PeekBatchSize * MaxScanBatchesPerEntity;
+
     private const int LookupChunk = 400;
     private const string SubscriptionPathSegment = "/subscriptions/";
     private const string NotWatchedReason = "Looking at a message there counts as a delivery attempt, so it is not watched automatically.";
     private const string RecoveryMarkerProperty = "x-servicehub-recovery-id";
+    private const string NoStoreReason = "This connection reads components only; it holds no queues or subscriptions to look in.";
 
     private readonly ServiceHubDbContext _db;
     private readonly ICloudProviderRouter _router;
@@ -127,6 +142,13 @@ public sealed class DlqScanner
         // Listing is read-only on every cloud, so it is done either way: what no longer exists in the cloud
         // must not keep showing as stuck just because looking inside a queue is not allowed.
         var listed = await provider.ListEntitiesForReconciliationAsync(ns.Id, ct).ConfigureAwait(false);
+        if (listed.IsFailure && listed.Error.Code == ErrorCodes.Namespace.ConnectionStringRequired)
+        {
+            // The same rule as the fleet read (ComponentOverviewService): a connection with no store credential has no queues. Calling
+            // that "could not be read" left the monitor degraded for as long as the connection existed (found live 2026-11-10).
+            return new NamespaceScanResult(ScanOutcome.NoStore, Reason: NoStoreReason);
+        }
+
         if (listed.IsFailure)
         {
             // Nothing is reconciled on a failed listing.
@@ -150,6 +172,7 @@ public sealed class DlqScanner
         var resolvedInEntities = 0;
         var confirmedLive = new Dictionary<string, int>();
         var unconfirmed = new HashSet<string>();
+        var unread = new List<string>();
 
         foreach (var entity in scan.Entities)
         {
@@ -187,6 +210,10 @@ public sealed class DlqScanner
             else
             {
                 unconfirmed.Add(fullName);
+                if (result.Failed)
+                {
+                    unread.Add(fullName);
+                }
             }
         }
 
@@ -195,10 +222,11 @@ public sealed class DlqScanner
         // Unconfirmed = entities whose peek could not be trusted, plus stored entities the listing did not
         // vouch for. Either way their rows were left exactly as they were.
         return new NamespaceScanResult(
-            ScanOutcome.Scanned, examined, totalNew, gone + resolvedInEntities + reconciled, Math.Max(unconfirmed.Count, unconfirmedRows));
+            ScanOutcome.Scanned, examined, totalNew, gone + resolvedInEntities + reconciled, Math.Max(unconfirmed.Count, unconfirmedRows), Unread: unread);
     }
 
-    private sealed record EntityScan(int NewCount, int LiveCount, bool Complete, int Resolved = 0);
+    // Failed: nothing could be read (the first peek failed or threw) — unlike a sample, which read something and cannot prove the rest.
+    private sealed record EntityScan(int NewCount, int LiveCount, bool Complete, int Resolved = 0, bool Failed = false);
 
     private async Task<EntityScan> ScanEntityAsync(
         IMessageReceiver receiver, Namespace ns, string entityName, string? topicName,
@@ -236,7 +264,7 @@ public sealed class DlqScanner
 
                     if (batch == 0)
                     {
-                        return new EntityScan(0, 0, Complete: false);
+                        return new EntityScan(0, 0, Complete: false, Failed: true);
                     }
 
                     complete = false; // saw some, not all — keep what was seen, conclude nothing about the rest
@@ -370,7 +398,7 @@ public sealed class DlqScanner
             _logger.LogWarning(ex, "Error scanning the dead-letter queue of {EntityName} in namespace {NamespaceId}",
                 LogRedactor.SanitiseForLog(fullName), ns.Id);
             _db.ChangeTracker.Clear();
-            return new EntityScan(0, 0, Complete: false);
+            return new EntityScan(0, 0, Complete: false, Failed: true);
         }
 #pragma warning restore CA1031
     }

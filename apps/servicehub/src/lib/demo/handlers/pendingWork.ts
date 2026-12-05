@@ -36,7 +36,7 @@ export const pendingWork: readonly Route[] = [
     const items = pendingOf(w, { ...scopeOf(params), reason: typeof params.reason === 'string' ? params.reason : undefined })
     const byProvider = new Map<CloudProvider, number>()
     items.forEach((i) => byProvider.set(i.provider!, (byProvider.get(i.provider!) ?? 0) + 1))
-    return { items: firstPage(items), total: items.length, byProvider: [...byProvider].map(([provider, count]) => ({ provider, count })), agents: items.filter((i) => i.kind === 'agent').length }
+    return { items: firstPage(items), total: items.length, byProvider: [...byProvider].map(([provider, count]) => ({ provider, count })), agents: items.filter((i) => i.kind === 'agent').length, approvals: items.filter((i) => i.kind === 'approval').length, handOffs: items.filter((i) => i.kind === 'unresolved').length }
   }],
   ['post', /^\/pending-work\/([^/]+)\/approve$/, (m, { w, now }) => replay(w, held(w, m[1]), people.you, now)],
   // The demo never stops mid-attempt, so it never holds an attempt with no recorded answer: there is nothing to settle.

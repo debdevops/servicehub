@@ -9,6 +9,8 @@ export interface LookSummary {
   readonly newMessages: number
   readonly resolved: number
   readonly unconfirmed: number
+  /** Of `unconfirmed`, queues read as a sample on a cloud that has no repeatable peek (AWS, Google): every queue a look reads there, empty or not. */
+  readonly sampled: number
   readonly failed: number
   readonly reasons: readonly string[]
   readonly at: Date
@@ -22,6 +24,7 @@ export function summariseLooks(results: readonly DeadLetterLook[], at: Date): Lo
     newMessages: sum((r) => r.newMessages),
     resolved: sum((r) => r.resolved),
     unconfirmed: sum((r) => r.unconfirmed),
+    sampled: sum((r) => (r.countsAsDeliveryAttempt ? r.unconfirmed : 0)),
     failed: results.length - looked.length,
     reasons: [...new Set(results.filter((r) => r.outcome !== 'looked' && r.reason).map((r) => r.reason as string))],
     at,
@@ -40,10 +43,12 @@ export function useLookAtDeadLetters() {
       for (const id of namespaceIds) results.push(await lookAtDeadLetters(id))
       return summariseLooks(results, new Date())
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: deadLetterKeys.all })
-      void queryClient.invalidateQueries({ queryKey: ['audit'] })
-    },
+    // Returned, not fired and forgotten: the mutation stays pending ("Looking…") until the lists have
+    // refetched, so the screen never sits idle and then changes by itself a few seconds later.
+    onSuccess: () => Promise.all([
+      queryClient.invalidateQueries({ queryKey: deadLetterKeys.all }),
+      queryClient.invalidateQueries({ queryKey: ['audit'] }),
+    ]),
   })
 }
 

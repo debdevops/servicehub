@@ -89,6 +89,22 @@ public sealed class PendingWorkApiTests
     }
 
     [Fact]
+    public async Task An_approval_says_which_component_it_is_on_that_it_is_an_approval_and_its_reasons_family()
+    {
+        var (host, _, _) = await Held(1);
+        using var _h = host;
+        await RunAutoReplay(host);
+
+        var item = (await Json(await host.Client.GetAsync("/api/v1/pending-work"))).GetProperty("items")[0];
+
+        item.GetProperty("componentKey").GetString().Should().Be("sqs");
+        item.GetProperty("type").GetString().Should().Be("approval");
+        // The rule has earned no autonomy yet, so the gate stops there first; the family is looked up from the code, camelCase, never stored.
+        item.GetProperty("reasonCode").GetString().Should().Be("AUTONOMY_GRANT_INSUFFICIENT");
+        item.GetProperty("family").GetString().Should().Be("policyBlocked");
+    }
+
+    [Fact]
     public async Task A_namespace_outside_the_callers_allow_list_is_not_counted()
     {
         var (host, _, ns) = await Held(1);
@@ -119,6 +135,17 @@ public sealed class PendingWorkApiTests
         var items = page.GetProperty("items").EnumerateArray().ToList();
         page.GetProperty("total").GetInt32().Should().Be(505 + items.Count(i => i.GetProperty("kind").GetString() != "approval"));
         items.Count.Should().Be(500);
+        page.GetProperty("approvals").GetInt32().Should().Be(505, "every approval is counted, including the ones past the cap (PR #208 review)");
+        page.GetProperty("handOffs").GetInt32().Should().Be(items.Count(i => i.GetProperty("kind").GetString() == "unresolved"));
+        (await Json(await host.Client.GetAsync("/api/v1/pending-work?limit=100000"))).GetProperty("items").GetArrayLength()
+            .Should().Be(500, "one response never carries more than 500");
+        using (var counting = host.Services.CreateScope())
+        {
+            var owner = (await counting.ServiceProvider.GetRequiredService<ServiceHubDbContext>().Namespaces.FirstAsync()).OwnerId;
+            var every = await counting.ServiceProvider.GetRequiredService<IPendingWorkService>().ListAsync(new PendingWorkScope(owner, null), int.MaxValue, default);
+            every.Items.Count.Should().Be(every.Total, "an in-process count (Home tiles, menu badges) must see every item, not the response cap");
+        }
+
         var shown = page.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("entryId").GetGuid()).ToHashSet();
 
         using var scope = host.Services.CreateScope();
@@ -182,6 +209,23 @@ public sealed class PendingWorkApiTests
         (await Total("window=24h")).Should().Be(1);
         (await Total("q=no-such-thing")).Should().Be(0);
         (await host.Client.GetAsync("/api/v1/replays?provider=Aws&ending=bogus")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task The_replayed_list_answers_for_every_connection_when_no_cloud_is_named()
+    {
+        // Live 2026-11-10: the all-clouds Replay history page asks with no namespace, cloud or message. The server refused that with a
+        // 400, so the page was empty on a real server while the demo (which answers) looked fine.
+        var (host, _, _) = await Held(1);
+        using var _h = host;
+        await RunAutoReplay(host);
+        var entry = (await Json(await host.Client.GetAsync("/api/v1/pending-work"))).GetProperty("items")[0].GetProperty("entryId").GetGuid();
+        (await Post(host.Client, $"/api/v1/pending-work/{entry}/approve", "approve-escalation")).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var all = await host.Client.GetAsync("/api/v1/replays?window=7d&page=1&pageSize=25");
+
+        all.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await Json(all)).GetProperty("total").GetInt32().Should().Be(1, "the one replay on the caller's only connection");
     }
 
     [Fact]

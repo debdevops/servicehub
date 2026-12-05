@@ -33,7 +33,7 @@ az group create -n $RG -l $LOC
 az appservice plan create -g $RG -n $PLAN --is-linux --sku B1
 
 az webapp create -g $RG -p $PLAN -n $APP \
-  --container-image-name ghcr.io/debdevops/servicehub:4.2.1
+  --container-image-name ghcr.io/debdevops/servicehub:5.0.0
 
 az webapp config appsettings set -g $RG -n $APP --settings \
   WEBSITES_PORT=8080 \
@@ -52,7 +52,7 @@ az webapp update -g $RG -n $APP --https-only true
 
 Do **not** add deployment slots and do **not** enable autoscale.
 
-> **Portal equivalent:** *App Services → Create → Web App → Publish: Container, OS: Linux* → Container tab: image source **Other container registries**, image `ghcr.io/debdevops/servicehub:4.2.1`, port `8080`. Then **Settings → Environment variables** for the settings above.
+> **Portal equivalent:** *App Services → Create → Web App → Publish: Container, OS: Linux* → Container tab: image source **Other container registries**, image `ghcr.io/debdevops/servicehub:5.0.0`, port `8080`. Then **Settings → Environment variables** for the settings above.
 
 ## Hardened: put a login in front (do this before real use)
 
@@ -60,7 +60,9 @@ Pick one. The first is the easiest.
 
 **A. Entra ID sign-in (built-in "Easy Auth")**
 
-Portal: App → **Settings → Authentication → Add identity provider → Microsoft**, *Require authentication*, *HTTP 302 redirect*. Restrict to your tenant, and in the Entra app registration set **Assignment required = Yes** and assign only the people who should be Administrators.
+> **Each signed-in person gets a separate workspace.** Connections, rules and history belong to the identity that created them: a second person who signs in sees an empty ServiceHub, and anything created before sign-in was switched on is not shown to signed-in users. This option suits **one operator**. To share one set of data with a team, see [Giving a person or a script access](../SECURITY.md#giving-a-person-or-a-script-access).
+
+Portal: App → **Settings → Authentication → Add identity provider → Microsoft**, *Require authentication*, *HTTP 302 redirect*. Restrict to your tenant, and in the Entra app registration set **Assignment required = Yes** and assign only the people who should use it (each is Administrator of their own workspace).
 
 ```bash
 az webapp auth microsoft update -g $RG -n $APP --client-id <app-reg-id> --issuer https://login.microsoftonline.com/<tenant-id>/v2.0 --yes

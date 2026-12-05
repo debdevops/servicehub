@@ -136,11 +136,31 @@ public sealed class AutonomyEvaluationAgent : IAgent
                     var demoted = await recoveryLedger.RecordAutonomyGrantTransitionAsync(
                         ownerId, signatureHash, RecoveryOperationKind.Replay, prodGrant.CurrentLevel, AutonomyLevel.Approve,
                         "Production ceiling (ADR-0010): no autonomy above L3 in Prod, under any configuration.",
-                        evidenceJson: null, cancellationToken).ConfigureAwait(false);
+                        evidenceJson: null, cancellationToken: cancellationToken).ConfigureAwait(false);
                     if (demoted.IsSuccess)
                     {
                         totals.Demoted++;
                     }
+                }
+
+                continue;
+            }
+
+            // Plan G2: trust was earned under the connection's settings as they were. If they changed, the fix goes back to approval.
+            var earnedGrant = await recoveryLedger.GetAutonomyGrantAsync(ownerId, signatureHash, RecoveryOperationKind.Replay, cancellationToken).ConfigureAwait(false);
+            if (earnedGrant is { CurrentLevel: > AutonomyLevel.Approve, PreconditionsHash: { } earnedUnder }
+                && await CurrentPreconditionsAsync(services, recoveryLedger, ownerId, signatureHash, cancellationToken).ConfigureAwait(false) is { } now
+                && !string.Equals(now, earnedUnder, StringComparison.Ordinal))
+            {
+                var changed = await recoveryLedger.RecordAutonomyGrantTransitionAsync(
+                    ownerId, signatureHash, RecoveryOperationKind.Replay, earnedGrant.CurrentLevel, AutonomyLevel.Approve,
+                    $"Demoted {earnedGrant.CurrentLevel}→{AutonomyLevel.Approve}: the connection's settings changed since this was earned (cloud, environment or whether it may send), so it goes back to approval.",
+                    evidenceJson: null, cancellationToken: cancellationToken).ConfigureAwait(false);
+                if (changed.IsSuccess)
+                {
+                    // Back at approval: the ledger cleared the fingerprint in the same save.
+                    totals.Demoted++;
+                    metrics?.RecordAutonomyTransition("demotion", earnedGrant.CurrentLevel.ToString(), AutonomyLevel.Approve.ToString());
                 }
 
                 continue;
@@ -168,16 +188,22 @@ public sealed class AutonomyEvaluationAgent : IAgent
 
             try
             {
+                var isPromotion = transition.Value.NewLevel > currentLevel;
+
+                // A promotion remembers what held when it was earned, in the same save as the level: saved afterwards, a crash in
+                // between left the grant promoted with no fingerprint, and that is never demoted by a settings change (PR #208 review).
+                var fingerprint = isPromotion
+                    ? await CurrentPreconditionsAsync(services, recoveryLedger, ownerId, signatureHash, cancellationToken).ConfigureAwait(false)
+                    : null;
                 var written = await recoveryLedger.RecordAutonomyGrantTransitionAsync(
                     ownerId, signatureHash, RecoveryOperationKind.Replay, currentLevel, transition.Value.NewLevel, transition.Value.Reason,
-                    BuildEvidenceJson(evidence), cancellationToken).ConfigureAwait(false);
+                    BuildEvidenceJson(evidence), fingerprint, cancellationToken).ConfigureAwait(false);
                 if (written.IsFailure)
                 {
                     _logger.LogWarning("Autonomy grant transition refused for signature {SignatureHash}: {Error}", signatureHash, written.Error.Message);
                     continue;
                 }
 
-                var isPromotion = transition.Value.NewLevel > currentLevel;
                 if (isPromotion) totals.Promoted++;
                 else totals.Demoted++;
                 metrics?.RecordAutonomyTransition(isPromotion ? "promotion" : "demotion", currentLevel.ToString(), transition.Value.NewLevel.ToString());
@@ -248,6 +274,28 @@ public sealed class AutonomyEvaluationAgent : IAgent
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// The fingerprint of the settings this signature's connection has now, or null when they cannot be read (then nothing is
+    /// compared and nothing is demoted on a guess).
+    /// </summary>
+    private static async Task<string?> CurrentPreconditionsAsync(
+        IServiceProvider services, IRecoveryLedger recoveryLedger, string ownerId, string signatureHash, CancellationToken cancellationToken)
+    {
+        var namespaceId = await recoveryLedger.GetSignatureNamespaceIdAsync(ownerId, signatureHash, cancellationToken).ConfigureAwait(false);
+        if (namespaceId is not { } id)
+        {
+            return null;
+        }
+
+        if (services.GetService<INamespaceRepository>() is not { } repository)
+        {
+            return null;
+        }
+
+        var found = await repository.GetByIdAsync(id, cancellationToken).ConfigureAwait(false);
+        return found.IsSuccess ? TrustPreconditions.Fingerprint(found.Value) : null;
     }
 
     /// <summary>

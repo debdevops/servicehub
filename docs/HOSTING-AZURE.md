@@ -50,7 +50,7 @@ either way; Option B pastes them into the portal's **Run command** box instead o
 |---|---|---|
 | Region | The same region as the Service Bus namespaces you will watch | Lower latency, simpler firewalling |
 | VM size | `Standard_B2s` (2 vCPU, 4 GB) | Comfortable for one team |
-| Image tag | `latest` while you evaluate, then a pinned release such as `4.2.1` | `latest` moves; production should pin ([§9](#9-upgrade-and-roll-back)) |
+| Image tag | `latest` while you evaluate, then a pinned release such as `5.0.0` | `latest` moves; production should pin ([§9](#9-upgrade-and-roll-back)) |
 | Who may tunnel in | A named list of engineers | Everyone who can SSH in is an Administrator of ServiceHub |
 
 ---
@@ -236,7 +236,7 @@ sudo tee compose.yaml >/dev/null <<'EOF'
 name: servicehub
 services:
   servicehub:
-    image: ghcr.io/debdevops/servicehub:latest        # pin a release for production, e.g. :4.2.1
+    image: ghcr.io/debdevops/servicehub:latest        # pin a release for production, e.g. :5.0.0
     container_name: servicehub
     restart: unless-stopped
     ports:
@@ -290,7 +290,7 @@ cat > compose.yaml <<'EOF'
 name: servicehub
 services:
   servicehub:
-    image: ghcr.io/debdevops/servicehub:latest        # pin a release for production, e.g. :4.2.1
+    image: ghcr.io/debdevops/servicehub:latest        # pin a release for production, e.g. :5.0.0
     container_name: servicehub
     restart: unless-stopped
     ports:
@@ -373,7 +373,7 @@ The window appears to hang: that is the tunnel working. Leave it open while you 
 ServiceHub does not log the browser in, so an SSH tunnel makes **everyone who can SSH in an Administrator**. Decide this on purpose:
 
 - **A few trusted engineers** — give each their own SSH key on the VM (`/home/azureuser/.ssh/authorized_keys`, or their own Linux user) and restrict the NSG source range to your network. Easiest, and fine for a small on-call team.
-- **Different powers for different people** (Viewer, Operator, Admin) — put an **authenticating reverse proxy** (for example one that signs people in with Microsoft Entra ID) in front, and give ServiceHub the proxy's name. That needs HTTPS and extra settings; read the *Who is asking* section of the [README](../README.md#deploying-it-for-real) and [SECURITY.md](../SECURITY.md) first, and
+- **Different powers for different people** (Viewer, Operator, Admin) — put an **authenticating reverse proxy** (for example one that signs people in with Microsoft Entra ID) in front, and give ServiceHub the proxy's name. That needs HTTPS and extra settings; read [Giving a person or a script access](../SECURITY.md#giving-a-person-or-a-script-access) first: roles on shared data work through API keys (one per person, added by the proxy to every request, because a request with no key is an Administrator), while OIDC and Easy Auth identities each get a separate workspace. And
   never enable `Security__EasyAuth__TrustClientPrincipalHeader` unless the proxy strips and sets that header itself. This is a security design decision for your organisation.
 - **Reaching it by a name other than `localhost`** — ServiceHub refuses any `Host` it was not told about (so a web page on another site cannot drive it through your browser). Add `AllowedHosts: "localhost;your.host.name"` under `environment:` in `compose.yaml`, keeping `localhost` in the list, and run `sudo docker compose up -d`.
 
@@ -457,7 +457,7 @@ curl -X POST http://localhost:8080/api/v1/admin/backup -H "X-ServiceHub-Intent: 
 
 # 3. Pull and restart on the new image
 cd /opt/servicehub
-sudo sed -i 's#servicehub:[^ ]*#servicehub:4.2.1#' compose.yaml        # or keep :latest and just pull
+sudo sed -i 's#servicehub:[^ ]*#servicehub:5.0.0#' compose.yaml        # or keep :latest and just pull
 sudo docker compose pull
 sudo docker compose up -d
 
@@ -495,11 +495,11 @@ If the VM cannot reach `ghcr.io`, copy the image through a machine that can, int
 
 ```bash
 ACR=<your-registry-name>
-az acr import --name "$ACR" --source ghcr.io/debdevops/servicehub:4.2.1 --image servicehub:4.2.1
+az acr import --name "$ACR" --source ghcr.io/debdevops/servicehub:5.0.0 --image servicehub:5.0.0
 ```
 
 Then give the VM pull access (`az vm identity assign` plus the **AcrPull** role on the registry, and `az acr login` on the VM, or a registry token) and change the `image:` line in `compose.yaml` to
-`<your-registry-name>.azurecr.io/servicehub:4.2.1`. Everything else is the same. For private networking to Service Bus, use a private endpoint ([§6](#6-connect-service-bus)).
+`<your-registry-name>.azurecr.io/servicehub:5.0.0`. Everything else is the same. For private networking to Service Bus, use a private endpoint ([§6](#6-connect-service-bus)).
 
 ---
 

@@ -61,7 +61,7 @@ Open a [GitHub Issue](https://github.com/debdevops/servicehub/issues/new) with t
 | Tool | Version |
 |---|---|
 | .NET SDK | 10.0 or later (`services/api/global.json`) |
-| Node.js | 22.x |
+| Node.js | 22.12+ or 20.19+ (24+ for the optional help bot) |
 | npm | 10.x or later |
 
 ### Quick start
@@ -130,9 +130,9 @@ not a goal: a change is finished when its behaviour is proven.
 ### TypeScript / React (Frontend)
 
 - API calls live in `apps/servicehub/src/lib/api/` (one module per controller); screens use hooks over them.
-- A screen is added in one place, `apps/servicehub/src/nav/navigation.ts`; the router, sidebar and command palette all read it.
+- A screen is one entry in `apps/servicehub/src/next/nav/navigation.ts` plus one line in `next/router.tsx`; the menu, search and router all read it, and a test fails if the two disagree. Build addresses with `nextHref(...)`, never by hand.
 - No new `any` — use generics or `unknown`. Colours come from the design tokens in `styles/index.css`, never a literal.
-- Simple screens use Simple's words: no *signature*, *ledger*, *disposition*, *autonomy*, *attestation* or *pillar*, and no bare HTTP status (a browser test reads every Simple screen and fails on them).
+- Use the product's words: *connection*, *component*, *dead letter*, *replay*; outcomes are *Verified*, *Came back*, *Watching*, *Unverified*. No bare HTTP status on a screen. Every heading and column carries an (i) explanation (`info.test.ts` enforces it).
 
 ### General
 
@@ -149,7 +149,7 @@ services/api/src/
   ServiceHub.Infrastructure  EF Core/SQLite, RecoveryLedger (hash chain + eligibility gate), Agents, Rules, Events, Security, Routing
   ServiceHub.Providers.Azure / .Aws / .Gcp   one adapter per cloud, peers of each other
   ServiceHub.Api             controllers, middleware, DI root, wwwroot (the built SPA — git-ignored)
-apps/servicehub/src          React 19 · Vite · TypeScript: nav/navigation.ts → router → pages; lib/api/* → hooks
+apps/servicehub/src          React 19 · Vite · TypeScript: next/nav/navigation.ts → next/router.tsx → next/pages; lib/api/* → hooks
 tests/                       backend · web · e2e (tests/README.md)
 archive/servicehub-4.0.0/    frozen 4.0.0 — a parts bin, never edited, never imported
 ```
@@ -157,7 +157,7 @@ archive/servicehub-4.0.0/    frozen 4.0.0 — a parts bin, never edited, never i
 The dependency direction is `Api → Infrastructure → Core` and `Providers → Core`; nothing depends on a provider adapter but the DI root.
 `DependencyDirectionTests` fails the build if that changes. Five places you extend the product without touching the rest: a **provider**
 (implement `ICloudMessagingProvider`, declare `ProviderCapabilities`), an **agent** (one class + one `AddAgent` line in `Program.cs`), an
-**event** handler (`IPlatformEventBus`), a **screen** (one entry in `nav/navigation.ts`), and an **API module** (`lib/api/<controller>.ts`).
+**event** handler (`IPlatformEventBus`), a **screen** (one entry in `next/nav/navigation.ts`), and an **API module** (`lib/api/<controller>.ts`).
 The source cites decision records as `ADR-00NN` in comments; the maintainers keep those records outside this repository, so ask in the PR
 or issue if a comment's reasoning is not clear from the code.
 
@@ -180,7 +180,7 @@ page the entire entity, so "no recurrence found" really means absent.
 
 ## Safety Requirements
 
-ServiceHub is a safe tool around destructive operations. A change to replay, purge, send, bulk operations, the Recovery Ledger or the
+ServiceHub is a safe tool around destructive operations. A change to replay, purge, send, bulk operations, the evidence ledger or the
 eligibility gate (`RecoveryEligibilityGate`) must preserve these invariants:
 
 - **No fabricated recovery evidence.** A provider that cannot prove a message stayed off the DLQ (`CanProveDlqAbsence == false`) closes the

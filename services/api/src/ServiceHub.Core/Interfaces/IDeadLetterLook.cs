@@ -26,6 +26,8 @@ public interface IDeadLetterLook
 /// <param name="CountsAsDeliveryAttempt">True where looking was a receive (no repeatable peek on this cloud).</param>
 /// <param name="Reason">One plain sentence when the look did not happen.</param>
 /// <param name="LookedAtUtc">When it looked.</param>
+/// <param name="Unread">Queues (full names) whose read failed outright. Kept on the look's audit record so the overview never shows one as
+/// "0 at your last look"; not part of the response.</param>
 public sealed record DeadLetterLookResult(
     string Outcome,
     int QueuesExamined,
@@ -34,4 +36,5 @@ public sealed record DeadLetterLookResult(
     int Unconfirmed,
     bool CountsAsDeliveryAttempt,
     string? Reason,
-    DateTimeOffset LookedAtUtc);
+    DateTimeOffset LookedAtUtc,
+    [property: System.Text.Json.Serialization.JsonIgnore] IReadOnlyList<string>? Unread = null);

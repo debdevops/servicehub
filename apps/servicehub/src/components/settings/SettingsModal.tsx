@@ -1,7 +1,7 @@
 import { withoutDrawers } from '../../lib/urlState'
 import { InfoTip } from '../ui/InfoTip'
 import { sectionHelp } from '../../content/sections'
-import { Bell, Cloud, DatabaseBackup, KeyRound, Link2, Lock, OctagonAlert, SlidersHorizontal, Trash2 } from 'lucide-react'
+import { Bell, Cloud, DatabaseBackup, Inbox, KeyRound, Link2, Lock, OctagonAlert, SlidersHorizontal, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useMe } from '../../hooks/useIdentity'
@@ -37,7 +37,7 @@ const h2 = 'text-[17px] font-bold text-[var(--color-text)]'
 
 /**
  * Settings (unit 6.3, `?modal=settings`): connections, notifications, preferences, access and backup (6.13) — one scrolling modal, nothing
- * else. The bell is shown locked on (R7). Emergency stop lives in Access & security, Admin only, with a typed confirmation
+ * else. The in-app list is shown locked on (R7). Emergency stop lives in Access & security, Admin only, with a typed confirmation
  * (owner decision O3). No users section (deferred). Every control does something; there is no "coming soon" switch that works.
  */
 export default function SettingsModal() {
@@ -69,10 +69,11 @@ export default function SettingsModal() {
   )
 }
 
-function Connections({ admin }: { admin: { allowed: boolean; reason: string | null } }) {
+/** `addHref` is where "Add a cloud" goes: the 4.2.0 modal over this page by default, or whatever the 5.0.0 shell passes. */
+export function Connections({ admin, addHref: given }: { admin: { allowed: boolean; reason: string | null }; addHref?: string }) {
   const namespaces = useNamespaces()
   const { pathname, search } = useLocation()
-  const addHref = (() => { const q = withoutDrawers(new URLSearchParams(search)); q.set('modal', 'add-cloud'); return `${pathname}?${q}` })()
+  const addHref = given ?? (() => { const q = withoutDrawers(new URLSearchParams(search)); q.set('modal', 'add-cloud'); return `${pathname}?${q}` })()
   return (
     <section id="settings-connections" aria-label="Connections">
       <div className="mb-3 flex items-center justify-between">
@@ -127,7 +128,7 @@ function ConnectionRow({ ns, admin }: { ns: Namespace; admin: { allowed: boolean
 
 const formatName: Readonly<Record<api.ChannelFormat, string>> = { slack: 'Slack', teams: 'Microsoft Teams', generic: 'Any other system' }
 
-function Notifications({ data, admin }: { data: api.Settings; admin: { allowed: boolean; reason: string | null } }) {
+export function Notifications({ data, admin }: { data: api.Settings; admin: { allowed: boolean; reason: string | null } }) {
   const [adding, setAdding] = useState<api.ChannelFormat | null>(null)
   return (
     <section id="settings-notifications" aria-label="Notifications">
@@ -135,12 +136,12 @@ function Notifications({ data, admin }: { data: api.Settings; admin: { allowed: 
       <p className="mb-3 text-sm text-[var(--color-text-muted)]">Sent only when the Agent stops and needs a person — never for routine activity.</p>
       <ul className="divide-y divide-[var(--color-border)]">
         <li className="flex items-center gap-3 py-3">
-          <Bell className="h-5 w-5 text-[var(--color-primary-600)]" aria-hidden="true" />
+          <Inbox className="h-5 w-5 text-[var(--color-primary-600)]" aria-hidden="true" />
           <div className="flex-1">
-            <p className="font-semibold">In-app bell and pop-up</p>
-            <p className="text-xs text-[var(--color-text-muted)]">Always on. It can’t be switched off, so it can never be switched off by mistake.</p>
+            <p className="font-semibold">In ServiceHub</p>
+            <p className="text-xs text-[var(--color-text-muted)]">Needs your attention and the counts in the menu show what is waiting. This is always on.</p>
           </div>
-          <span role="switch" aria-checked="true" aria-disabled="true" aria-label="In-app bell is always on" className="flex h-6 w-11 items-center rounded-full bg-[var(--color-primary-600)] px-0.5 opacity-70"><span className="ml-auto h-5 w-5 rounded-full bg-white" /></span>
+          <span role="switch" aria-checked="true" aria-disabled="true" aria-label="Telling you inside ServiceHub is always on" className="flex h-6 w-11 items-center rounded-full bg-[var(--color-primary-600)] px-0.5 opacity-70"><span className="ml-auto h-5 w-5 rounded-full bg-white" /></span>
         </li>
         {data.notifications.serverChannel && (
           <li className="flex items-center gap-3 py-3">
@@ -222,7 +223,7 @@ function AddChannel({ format, onDone }: { format: api.ChannelFormat; onDone: () 
   )
 }
 
-function Preferences() {
+export function Preferences() {
   const prefs = usePreferences()
   const zones = (() => { try { return (Intl as unknown as { supportedValuesOf?: (k: string) => string[] }).supportedValuesOf?.('timeZone') ?? [] } catch { return [] } })()
   const seg = (active: boolean) => `flex-1 rounded-lg px-3 py-2 text-sm font-semibold ${active ? 'bg-[var(--color-surface)] shadow' : 'text-[var(--color-text-muted)]'}`
@@ -268,7 +269,7 @@ function Preferences() {
   )
 }
 
-function Access({ data }: { data: api.Settings }) {
+export function Access({ data }: { data: api.Settings }) {
   const me = useMe().data
   const isAdmin = permission(me, 'Admin', 'manage roles')
   return (
@@ -276,7 +277,8 @@ function Access({ data }: { data: api.Settings }) {
       <h2 className={`${h2} flex items-center`}>Access &amp; security<InfoTip help={sectionHelp.settings.access} /></h2>
       <div className="rounded-xl border border-[var(--color-border)] p-4 text-sm">
         <p>
-          You are <b>{me?.actor.label ?? '…'}</b>
+          {/* A session's label is "from this browser session": "You are from this browser session" was what this said (found live, 2026-12-05). */}
+          {me?.actor.isSession ? <>You are using <b>this browser session</b></> : <>You are <b>{me?.actor.label ?? '…'}</b></>}
           {me?.governanceActive ? <> with the <b>{me.effectiveRole ?? 'no'}</b> role.</> : <> — roles are not switched on, so everyone can do everything.</>}
         </p>
         <p className="mt-1">Credentials are <b>encrypted at rest</b> · key <span className="font-mono">{data.security.keyFingerprint}</span></p>
@@ -353,7 +355,7 @@ function EmergencyStopControl({ stop }: { stop: api.EmergencyStop }) {
       <p className="flex items-center gap-2 font-semibold"><OctagonAlert className="h-4 w-4 text-[#dc2626]" aria-hidden="true" /> Emergency stop</p>
       {stop.active ? (
         <>
-          <p className="mt-1">On since {stop.at ? formatWhen(stop.at, new Date()) : '—'}{stop.by ? `, by ${stop.by}` : ''}{stop.reason ? ` — “${stop.reason}”` : ''}. ServiceHub will not act on its own; replays a person starts still go through their checks.</p>
+          <p className="mt-1">On since {stop.at ? formatWhen(stop.at, new Date()) : '—'}{stop.by ? `, ${/^from /.test(stop.by) ? stop.by : `by ${stop.by}`}` : ''}{stop.reason ? ` — “${stop.reason}”` : ''}. ServiceHub will not act on its own; replays a person starts still go through their checks.</p>
           {/* Lifting hands automatic authority back: as deliberate as switching on — why it is safe again, and the typed word. */}
           <form className="mt-2 space-y-2" onSubmit={(e) => { e.preventDefault(); set.mutate({ active: false, reason, confirm }, { onSuccess: () => { setReason(''); setConfirm('') } }) }}>
             <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Why is it safe to resume? (recorded with your name)" aria-label="Why it is safe to resume" className="w-full rounded-lg border border-[var(--color-border)] px-3 py-2" />

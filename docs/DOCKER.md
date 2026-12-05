@@ -8,7 +8,7 @@
 
 | | |
 |---|---|
-| **Image** | `ghcr.io/debdevops/servicehub:4.2.1` (public, no sign-in to pull). `:latest` follows new releases. |
+| **Image** | `ghcr.io/debdevops/servicehub:latest` (public, no sign-in to pull) |
 | **Platforms** | `linux/amd64` and `linux/arm64` (Intel/AMD machines and Apple silicon; Docker picks the right one) |
 | **Opens at** | <http://localhost:8080> |
 | **Data** | The `servicehub-data` Docker volume, mounted at `/data` |
@@ -22,8 +22,8 @@ Prefer to build it yourself, or to run it without Docker? See [Run ServiceHub on
 | You need | Check with | Get it |
 |---|---|---|
 | **Docker** (Docker Desktop on macOS and Windows, Docker Engine on Linux) | `docker --version` and `docker info` (it must answer, so the daemon is running) | <https://docs.docker.com/get-docker/> |
-| **A bash-style shell** (the commands use `export` and `\` line continuations) | `bash --version` | macOS Terminal and Linux have one. On **Windows**, use a WSL 2 terminal (Ubuntu) with Docker Desktop's WSL 2 integration turned on; plain PowerShell and Command Prompt will not run the commands as written |
-| **OpenSSL**, to make the random key | `openssl version` | Included on macOS and most Linux, and in Ubuntu on WSL 2. Any other way to make 64 random hex characters also works |
+| **A shell** | | macOS Terminal and Linux: the bash commands below. **Windows:** PowerShell, using the [Windows PowerShell](#windows-powershell) commands instead of Steps 1 and 2 |
+| **OpenSSL** (macOS and Linux only), to make the random key | `openssl version` | Included on macOS and most Linux. Any other way to make 64 random hex characters also works |
 
 ## Step 1. Make an encryption key (once)
 
@@ -43,10 +43,10 @@ echo "$SERVICEHUB_ENCRYPTION_KEY"        # copy it into your password manager no
 docker run -d --name servicehub --restart unless-stopped \
   -p 127.0.0.1:8080:8080 -v servicehub-data:/data \
   -e SECURITY__ENCRYPTIONKEY="$SERVICEHUB_ENCRYPTION_KEY" \
-  ghcr.io/debdevops/servicehub:4.2.1
+  ghcr.io/debdevops/servicehub:latest
 ```
 
-`docker run` downloads the image the first time (about 230 MB on disk). To download it without starting it, run `docker pull ghcr.io/debdevops/servicehub:4.2.1`.
+`docker run` downloads the image the first time (about 230 MB on disk). To download it without starting it, run `docker pull ghcr.io/debdevops/servicehub:latest`.
 
 What each part does:
 
@@ -57,6 +57,26 @@ What each part does:
 | `-p 127.0.0.1:8080:8080` | Publish port 8080 on **this machine only**. Do not remove `127.0.0.1` (see [Security](#security)) |
 | `-v servicehub-data:/data` | Keep the database in a Docker volume, so it survives updates and restarts |
 | `-e SECURITY__ENCRYPTIONKEY=…` | The key from Step 1 |
+
+## Windows PowerShell
+
+With [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-install/) running, these replace Steps 1 and 2:
+
+```powershell
+# Step 1. Make an encryption key once, and keep it.
+$bytes = New-Object byte[] 32
+[System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+$env:SERVICEHUB_ENCRYPTION_KEY = -join ($bytes | ForEach-Object { $_.ToString('x2') })
+$env:SERVICEHUB_ENCRYPTION_KEY        # copy it into your password manager now
+
+# Step 2. Download and start
+docker run -d --name servicehub --restart unless-stopped `
+  -p 127.0.0.1:8080:8080 -v servicehub-data:/data `
+  -e SECURITY__ENCRYPTIONKEY=$env:SERVICEHUB_ENCRYPTION_KEY `
+  ghcr.io/debdevops/servicehub:latest
+```
+
+A new PowerShell window does not remember the key. To build the image from a clone instead, set the key the same way, then run `docker compose up --build` in the repository folder.
 
 ## Step 3. Check that it is running
 
@@ -89,25 +109,25 @@ Go to **<http://localhost:8080>**. You will see the Welcome page.
 
 ## Update to a newer version
 
-Your data is in the volume, so it carries over to a newer **4.2.x** image. Use the same key.
+Your data is in the volume, so it carries over to a newer image, including from 4.2.x to **5.0.x** (the database is migrated on first start; take a backup first). Use the same key.
 
 ```bash
-docker pull ghcr.io/debdevops/servicehub:<new-tag>       # e.g. :4.2.1, or :latest to follow releases
+docker pull ghcr.io/debdevops/servicehub:latest          # or an exact tag, e.g. :5.0.0
 docker stop servicehub && docker rm servicehub           # removes the container, NOT the volume
 # then run the Step 2 command again with the new tag, and the same SERVICEHUB_ENCRYPTION_KEY
 ```
 
-> **Moving from 4.0.0 is different.** 4.1.0 and later are a from-scratch rewrite: they cannot open a 4.0.0 database and there is no upgrade path. Run 4.2.1 beside
+> **Moving from 4.0.0 is different.** 4.1.0 and later are a from-scratch rewrite: they cannot open a 4.0.0 database and there is no upgrade path. Run 5.0.0 beside
 > 4.0.0 with a different **container name**, port and volume, in case 4.0.0 already uses `servicehub` and 8080
 > (for example `--name servicehub-41 -p 127.0.0.1:8081:8080 -v servicehub-data-41:/data`; use `servicehub-41` in place of `servicehub` in the commands on this page).
 > Connect your clouds again and retire 4.0.0 when you are ready. See the [changelog](../CHANGELOG.md).
 
-Tags: `latest` is what the commands above use. `4.2.1` is one exact release, `4.2` follows the newest 4.2.x patch, and `latest` follows the newest release overall. Pin an exact version for
+Tags: `latest` is what the commands above use. `5.0.0` is one exact release, `5.0` follows the newest 5.0.x patch, and `latest` follows the newest release overall. Pin an exact version for
 anything you depend on.
 
 ## Back up your data
 
-Everything ServiceHub remembers is **one SQLite file** in the volume. Take a backup from **Settings → Backup** inside the app. It is a consistent copy
+Everything ServiceHub remembers is **one SQLite file** in the volume. Take a backup from **Configuration → Backup** inside the app. It is a consistent copy
 that can be verified and restored: see [Backup and restore](BACKUP-RESTORE.md). Keep your encryption key with the backup, because a backup without its
 key cannot decrypt the saved cloud connections.
 
