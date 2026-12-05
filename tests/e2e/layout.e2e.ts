@@ -23,6 +23,7 @@ const screens: readonly (readonly [name: string, path: string])[] = [
   ['Azure connection dead letters', '/azure/c/service-bus/demo-azure-0000-0000-000000000011?tab=dead-letters'],
   // A Service Bus connection's Overview, whose entity table carries the transfer dead-letter column (found live, 2026-12-05: "View" was cut off at 1366).
   ['Azure connection overview', '/azure/c/service-bus/demo-azure-0000-0000-000000000011?tab=overview'],
+  ['AWS SQS connections', '/aws/c/sqs'],
   ['Configuration', '/configuration'],
   ['What ServiceHub covers', '/coverage'],
 ]

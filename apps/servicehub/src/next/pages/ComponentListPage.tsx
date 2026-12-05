@@ -18,7 +18,7 @@ import { Th } from '../components/Tip'
 import { Tip } from '../components/Tip'
 import { RunsConnections } from './RunsComponentPage'
 
-const td = 'px-3 py-3 align-top text-sm'
+const td = 'py-3 align-top text-sm'
 const tone = { bad: 'bg-red-50 text-red-700', warn: 'bg-amber-50 text-amber-800', ok: 'bg-green-50 text-green-800' } as const
 
 /** Where a connection lives, from what is stored: an AWS region or a Google project. Azure stores neither, so it has no such column. */
@@ -101,7 +101,8 @@ function List({ cloud, componentKey }: { cloud: CloudKind; componentKey: string 
           <p className="border-t border-[var(--color-border)] px-4 py-6 text-sm text-[var(--color-text-muted)]">No {row.name} connection is connected yet. Use <strong>Connect a {row.name} connection</strong> to add one.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full border-t border-[var(--color-border)]">
+            {/* Ten columns: at the usual padding it scrolled a few pixels sideways at 1280 on real connection names. */}
+            <table className="w-full border-t border-[var(--color-border)] [&_td]:px-2 [&_th]:px-2">
               <caption className="sr-only">{row.name} connections on {cloudName}</caption>
               <thead>
                 <tr>

@@ -85,6 +85,7 @@ Until this release it was served under `/next`; it is now the app.
 - **A bell that is not there.** Configuration → Notifications showed an “In-app bell and pop-up” switch, and four other sentences pointed at “the bell”. 5.0.0 has none: they now say Needs your attention.
 - **Send a test message opened on a connection that cannot send.** A sign-in-only connection listed first left the queue list empty with no reason given. A connection that can send is now chosen first, and a list that cannot be read says why.
 - **The Service Bus Overview scrolled the whole page sideways at 768 px.** A hidden “Actions” column label escaped its table.
+- **The connection list of a component scrolled a few pixels inside its table at 1280 px** with real connection names.
 - **An old version number in messages.** “ServiceHub 4.1.0 does not send into production” no longer names a version.
 - **A Service Bus connection’s Overview cut off “View” at 1366 px** (and 1280): the side column left the entity table about 700 px. The column now sits beside the tables only from 1700 px, as on Home. The demo now reports a transfer dead-letter count on Azure, as Azure does, so the layout test can see it.
 - **“You are from this browser session” (Configuration → Access) and “Recorded as from this browser session” (Replay)** are whole sentences now.
