@@ -36,7 +36,8 @@ Executing → Discarded                    a purge was accepted (deliberate dest
 ```
 
 **An attempt with no recorded answer.** A replay writes its entry as `Executing` *before* it calls the cloud, then records the answer. If ServiceHub stops in between, the
-cloud may or may not have put the message back, and the dead letter can still look active. So:
+cloud may or may not have put the message back, and the dead letter can still look active. The same happens when the request is cancelled before the cloud answers, for example when the
+tab that sent it is closed or reloaded. So:
 
 - At startup, every `Executing` entry that began **before this process started** becomes `ExecutionUnknown`. One instance runs at a time (the instance lock), so such an entry cannot belong to a
   live call. It is neither a success nor a failure, it stays open, and a restart never changes it again.
@@ -110,7 +111,7 @@ FAIL — 1 finding(s):
 
 **What PASS proves:** nothing in the file was altered, reordered, duplicated or dropped relative to itself and its manifest. **What it cannot prove:** that the file is the *whole* ledger
 (`partial: true` is a slice, and a slice cannot show what sat outside it), or that the database was not rewritten wholesale before export — the tamper-evident-not-tamper-proof limit above. The script also
-carries an `--archive-dir` option for 4.0.0's sealed-epoch archives; ServiceHub 4.1.0 and later do not seal epochs, so leave it unused. (A message it prints about a "per-operation export" is 4.0.0 wording; an export is the whole chain unless `partial` is true.)
+carries an `--archive-dir` option for sealed-epoch archives; ServiceHub does not seal epochs, so leave it unused. (A message it prints about a "per-operation export" is outdated wording; an export is the whole chain unless `partial` is true.)
 
 ## 5. What ServiceHub can and cannot prove
 

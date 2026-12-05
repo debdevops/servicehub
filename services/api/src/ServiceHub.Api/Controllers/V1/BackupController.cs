@@ -13,7 +13,7 @@ namespace ServiceHub.Api.Controllers.V1;
 /// Backup and restore, behind Settings → Backup (unit 6.13). Admin only, instance-wide.
 /// </summary>
 /// <remarks>
-/// <para>Create and list are 4.0.0's, unchanged in meaning. Restore is new: it checks the bundle and <b>stages</b> it for the
+/// <para>Restore checks the bundle and <b>stages</b> it for the
 /// next start — the running database is never swapped (see <see cref="BackupRestoreService"/>).</para>
 /// <para>A backup does not contain the encryption key, only its fingerprint. The key must be kept somewhere else — a backup
 /// that carried its own key would hand anyone who got the file every saved connection.</para>

@@ -13,8 +13,8 @@ const cloudNames = { azure: 'Azure', aws: 'AWS', gcp: 'Google' } as const
 const at = (path: string) => `${import.meta.env.BASE_URL.replace(/\/$/, '')}${path}`
 
 /**
- * `/demo` opens all three clouds together. `/demo/azure`, `/demo/aws`, `/demo/gcp` (and any page beneath, as 4.0.0 published
- * them) open that one cloud. Each switches this browser session into demo mode. The per-cloud URLs are in the README and the
+ * `/demo` opens all three clouds together. `/demo/azure`, `/demo/aws`, `/demo/gcp` (and any page beneath, as first published) open
+ * that one cloud. Each switches this browser session into demo mode. The per-cloud URLs are in the README and the
  * growth plan — they must keep working (unit 6.5).
  */
 export function DemoEntry() {

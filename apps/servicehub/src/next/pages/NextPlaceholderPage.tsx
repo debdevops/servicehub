@@ -1,7 +1,7 @@
 import { nextProgress, type ComponentTab, type NextEntry } from '../nav/navigation'
 
 /**
- * What a 5.0.0 screen looks like before its unit builds it — the same idea as 4.1.0's `PlaceholderPage`.
+ * What a screen looks like before its unit builds it.
  *
  * It lets the shell, the routes and the navigation array be real and tested before any screen has data. It says plainly that
  * it is not built, which build-plan unit builds it and which accepted design it must match — never a fake chart, never a zero

@@ -11,9 +11,9 @@ namespace ServiceHub.Infrastructure.Recovery;
 
 /// <inheritdoc cref="IPendingWorkService"/>
 /// <remarks>
-/// The approval half keeps 4.0.0's <c>ApprovalQueueService</c> query shape exactly — Declined entries of rule-triggered
+/// The approval half is: Declined entries of rule-triggered
 /// operations whose dead letter is still active, joined to their one <c>EligibilityDeclined</c> event for the reason
-/// code, <b>narrowed by the namespace allow-list even when no namespace is asked for</b> — plus one 4.1.0 rule: an entry a
+/// code, <b>narrowed by the namespace allow-list even when no namespace is asked for</b> — plus one rule: an entry a
 /// person already declined (an <c>OperatorNote</c> decision) is answered and no longer waits.
 /// </remarks>
 public sealed class PendingWorkService : IPendingWorkService

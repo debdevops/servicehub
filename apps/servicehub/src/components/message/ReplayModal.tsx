@@ -26,12 +26,12 @@ const hoursLabel = (h: number) => (h < 1 ? `${Math.round(h * 60)} minutes` : h =
  * When replay is blocked the button stays, disabled, with the reason beside it — never hidden (P4).
  */
 export default function ReplayModal({ close, links }: Pick<OverlayBodyProps, 'close'> & Partial<Pick<OverlayBodyProps, 'entry'>> & {
-  /** Where the result's two links go. The 4.2.0 shell's tabs by default; the 5.0.0 shell passes its own pages. */
+  /** Where the result's two links go. Has defaults; the shell passes its own pages. */
   readonly links?: { readonly active: string; readonly replayed: string }
 }) {
   const [params] = useSearchParams()
   // `replay=` is a row's own Replay: this modal alone, no message drawer behind it. `message=` is the drawer's Replay, over the drawer.
-  // `id=` is how the 5.0.0 shell carries a message (`?dialog=replay&id=`); the 4.2.0 shell uses `replay=` and `message=`.
+  // `id=` is how the shell carries a message (`?dialog=replay&id=`); the default form uses `replay=` and `message=`.
   const raw = params.get('replay') ?? params.get('message') ?? params.get('id')
   const id = raw !== null && /^\d+$/.test(raw) ? Number(raw) : null
   const proposal = useReplayProposal(id)

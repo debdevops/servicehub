@@ -9,6 +9,13 @@ import { isDemo } from '../demo/state'
  * Same origin in production and proxied in development (ADR-0014 D3), so there is no base URL to
  * configure and no CORS to get wrong.
  */
+/**
+ * How long a call that moves, deletes or sends a message may take. The server has to find the message first, and on a deep Pub/Sub or
+ * SQS backlog that runs past the ordinary 30 s. Giving up early cancels the server's work, and the attempt is left with no recorded
+ * answer for a person to settle (found live, 2026-12-05).
+ */
+export const CLOUD_WORK_TIMEOUT_MS = 300_000
+
 export const api = axios.create({
   baseURL: '/api/v1',
   timeout: 30_000,
@@ -62,6 +69,11 @@ const NETWORK_FAILURE: ApiProblem = {
   message: 'ServiceHub could not reach its API. Check that the service is running.',
 }
 
+const TOOK_TOO_LONG: ApiProblem = {
+  code: 'timed_out',
+  message: 'ServiceHub took too long to answer. It may still be working — look at what happened before trying again.',
+}
+
 /**
  * Turns anything thrown by the client into an {@link ApiProblem}.
  *
@@ -77,6 +89,7 @@ export function toProblem(error: unknown): ApiProblem {
   const data = axiosError.response?.data
 
   if (!axiosError.response) {
+    if (axiosError.code === 'ECONNABORTED' || axiosError.code === 'ETIMEDOUT') return TOOK_TOO_LONG
     return NETWORK_FAILURE
   }
 

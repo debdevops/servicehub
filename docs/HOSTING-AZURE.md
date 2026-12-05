@@ -532,7 +532,7 @@ Tick these before you call it done:
 | `ssh` times out | Your public address changed | Re-run the `az network nsg rule update` command in §2 |
 | A namespace says "unreachable" | The namespace firewall blocks the VM, or the string is wrong | Allow the VM's public IP in the namespace's Networking page; re-paste the connection string |
 | Page says `400 This address is not one ServiceHub answers to` | You browsed by a name other than `localhost`, `127.0.0.1` or `[::1]` | Use the tunnel and `http://localhost:8080`, or set `AllowedHosts` as in §7 |
-| `The database … is not a ServiceHub 4.1.0 database` | The volume holds a 4.0.0 database (there is no upgrade path from 4.0.0) | Use a fresh volume name in `compose.yaml` |
+| `The database … is not a database ServiceHub 5.0.0 can open` | The volume holds a database that cannot be upgraded | Use a fresh volume name in `compose.yaml` |
 | Disk filling up | Logs, backups, or both | Logs are capped by the compose file; lower `Backup__RetentionCount` or move old backups off the VM |
 
 Still stuck? [Open an issue](https://github.com/debdevops/servicehub/issues/new/choose) with the last 50 lines of `sudo docker compose logs` (remove anything sensitive first).

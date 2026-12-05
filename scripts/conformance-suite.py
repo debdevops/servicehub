@@ -1,44 +1,39 @@
 #!/usr/bin/env python3
-"""4.1.0 provider-conformance suite (P46 of PORTING-MAP.md): asserts, against a LIVE running
+"""Provider-conformance suite: asserts, against a LIVE running
 ServiceHub API talking to REAL cloud brokers, that each connected provider's behaviour actually
 matches what ProviderCapabilities.{Azure,Aws,Gcp}
 (services/api/src/ServiceHub.Core/Models/ProviderCapabilities.cs) declares — including the
 negative facts (an unsupported operation must be rejected with the documented
 capability-unsupported error, not silently ignored or 500).
 
-This is a PORT of archive/servicehub-4.0.0/scripts/conformance-suite.py (PORTING-MAP.md P46), not
-a copy — 4.1.0 is a from-scratch rewrite with a different API shape. What changed, concretely:
+How it reads the API:
 
-  * There is no standalone GET /cloud-bridge/capabilities endpoint any more. Capabilities are
-    carried on every namespace in GET /api/v1/namespaces (NamespaceResponse.Capabilities) — this
+  * Capabilities are carried on every namespace in GET /api/v1/namespaces (NamespaceResponse.Capabilities) — this
     suite reads them from there, still never hardcoding a duplicate table.
   * DLQ actions (replay, purge) now act on a durable *row id* ServiceHub recorded for a dead
     letter (DeadLettersController, `/api/v1/dead-letters/{id}/...`), not on live provider
-    coordinates (sequence number + entity name) the way 4.0.0's `/api/v1/messages/purge` did. A
+    coordinates (sequence number + entity name). A
     row has to exist first — this suite's "look" step (below) is what creates one for AWS/GCP.
-  * "Live Tail" (an open SSE session) and the old "DLQ background scan" trigger
-    (`POST /dlq/scan/{id}`) no longer exist as separate concepts. Both were replaced by one
-    on-demand action, `POST /api/v1/namespaces/{id}/dead-letters/look`
+  * Looking at dead letters is one on-demand action, `POST /api/v1/namespaces/{id}/dead-letters/look`
     (IDeadLetterLook/DeadLetterLook.cs): a person-consented look that records what it finds,
     flagged `countsAsDeliveryAttempt` for providers with no repeatable peek. This suite exercises
-    that single action for every provider instead of the old two.
-  * There is no manual-dead-letter action exposed over the API in 4.1.0 (no
-    `POST .../deadletter` the way 4.0.0 had). `SupportsManualDeadLetter` is reported as SKIPPED —
+    that action for every provider.
+  * There is no manual-dead-letter action exposed over the API (no
+    `POST .../deadletter`). `SupportsManualDeadLetter` is reported as SKIPPED —
     not silently dropped — with the reason recorded, since fabricating a check against a route
     that does not exist would be worse than admitting the gap.
   * `SupportsScheduledMessages` is only checked negatively where the capability is false: the
     public `POST .../messages` request body (MessagesController.SendRequest) does not expose a
-    `scheduledEnqueueTimeUtc` field at all any more (the internal SendMessageRequest DTO still
-    has one, but nothing in the REST API sets it) — so 4.1.0 currently has no way to schedule a
+    `scheduledEnqueueTimeUtc` field (the internal SendMessageRequest DTO still
+    has one, but nothing in the REST API sets it) — so there is currently no way to schedule a
     message through the API on ANY provider, Azure included. This suite reports that as its own
     finding (a real product gap, not a suite bug) rather than pretending to exercise a positive
     scheduled-send path that does not exist. The negative path (`GET .../messages/scheduled`
     returning 409 CapabilityUnavailable on AWS/GCP) is still checked, since that endpoint is real.
-  * `CanProveDlqAbsence` is a static per-provider fact on `ProviderCapabilities` in both versions;
-    4.1.0 has no per-namespace DLQ-observer-attestation lookup route (that concept now lives
+  * `CanProveDlqAbsence` is a static per-provider fact on `ProviderCapabilities`;
+    there is no per-namespace DLQ-observer-attestation lookup route (that concept now lives
     inside signature trust, `GET /api/v1/signatures/{hash}/trust`, keyed by a failure signature
-    hash rather than a namespace id) — this suite reports the static fact directly, same as it
-    always was, and separately best-effort cross-checks a live signature's trust reason when
+    hash rather than a namespace id) — this suite reports the static fact directly, and separately best-effort cross-checks a live signature's trust reason when
     `--signature-hash` is given for a provider.
 
 Never fabricates data: every assertion is a real HTTP call against a running ServiceHub API
@@ -52,7 +47,7 @@ Usage: python3 scripts/conformance-suite.py run
            [--signature-hash Provider=<hash>]
        python3 scripts/conformance-suite.py preflight
 
-Unlike the 4.0.0 script, `run` takes only a namespace id per provider — no entity name is needed,
+`run` takes only a namespace id per provider — no entity name is needed,
 because every action here (send excepted) now works off ServiceHub's own dead-letter row ids, not
 raw queue/topic coordinates. `send` picks the namespace's first queue-kind entity automatically
 via `GET /api/v1/namespaces/{id}/entities?kind=queue`.
@@ -206,14 +201,14 @@ def run_provider(report, provider, ns_id, sig_hash, caps):
         )
         report.check(provider, "send (baseline)", code == 200, f"HTTP {code}: {body if code != 200 else 'accepted'}")
 
-    # --- manual dead-letter: SupportsManualDeadLetter — no API action exists in 4.1.0 ---
+    # --- manual dead-letter: SupportsManualDeadLetter — no API action exists ---
     report.skip(
         provider, "manual dead-letter",
-        "4.1.0 exposes no POST .../deadletter action over the API (removed vs. 4.0.0); "
+        "ServiceHub exposes no POST .../deadletter action over the API; "
         f"static capability value is SupportsManualDeadLetter={caps['supportsManualDeadLetter']}, unverifiable live")
 
     # --- scheduled messages: SupportsScheduledMessages ---
-    # No provider can be sent a scheduled message through the public API any more (see module
+    # No provider can be sent a scheduled message through the public API (see module
     # docstring) — only the negative listing path is real and checkable. Needs *some* resolvable
     # entity, not necessarily a queue (GCP has none) — a topic works equally well here.
     sched_entity = entity or first_any_entity(ns_id)
@@ -225,7 +220,7 @@ def run_provider(report, provider, ns_id, sig_hash, caps):
         if caps["supportsScheduledMessages"]:
             report.check(provider, "scheduled messages listing (positive — no 409)", code != 409, f"HTTP {code}: {body}")
             report.skip(provider, "scheduled send",
-                         "4.1.0's public API has no field to schedule a send on ANY provider (SendRequest carries no "
+                         "The public API has no field to schedule a send on ANY provider (SendRequest carries no "
                          "scheduledEnqueueTimeUtc) — this is a real product gap, not exercisable here even for Azure")
         else:
             report.check(provider, "scheduled messages listing (negative — must be REJECTED, 409 CapabilityUnavailable)",
@@ -284,8 +279,8 @@ def run_provider(report, provider, ns_id, sig_hash, caps):
                           f"HTTP {code}: {body}")
 
     # --- CanProveDlqAbsence trust root (ADR-004; ADR-0011; M3.3) ---
-    # Static per-provider fact either way, same as 4.0.0 — Azure's is always true (uncapped peek);
-    # AWS/GCP's is always false absent an independently-verified DLQ observer, which in 4.1.0 is
+    # Static per-provider fact either way — Azure's is always true (uncapped peek);
+    # AWS/GCP's is always false absent an independently-verified DLQ observer, which is
     # reported per FAILURE SIGNATURE (not per namespace) via GET /signatures/{hash}/trust.
     if caps["canProveDlqAbsence"]:
         report.check(provider, "CanProveDlqAbsence", True,

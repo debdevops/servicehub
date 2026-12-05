@@ -13,7 +13,7 @@ using ServiceHub.UnitTests.Architecture;
 namespace ServiceHub.UnitTests.RecoveryLedger;
 
 /// <summary>
-/// Unit 2.5's "done when": an entry written by 4.1.0 is verified by the offline script, and an attempted
+/// Unit 2.5's "done when": an entry written by ServiceHub is verified by the offline script, and an attempted
 /// update throws. Plus the state machine that decides what each entry is allowed to become.
 /// </summary>
 public sealed class RecoveryLedgerTests : IDisposable

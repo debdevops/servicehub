@@ -8,7 +8,7 @@ using ServiceHub.Core.Entities;
 namespace ServiceHub.Infrastructure.Persistence;
 
 /// <summary>
-/// The ServiceHub 4.1.0 database. It grows one <see cref="DbSet{TEntity}"/> per unit that needs a
+/// The ServiceHub database. It grows one <see cref="DbSet{TEntity}"/> per unit that needs a
 /// table (ADR-0015 D2) — never all at once.
 /// </summary>
 public sealed class ServiceHubDbContext : DbContext
@@ -168,7 +168,7 @@ public sealed class ServiceHubDbContext : DbContext
         exception.SqliteErrorCode is 5 or 6;
 
     // The grant's concurrency token is stamped here, never by a caller: a change to CurrentLevel that forgot to
-    // bump it would otherwise silently defeat the check (copied from 4.0.0's DlqDbContext).
+    // bump it would otherwise silently defeat the check.
     private void StampAutonomyGrantConcurrencyTokens()
     {
         foreach (var entry in ChangeTracker.Entries<AutonomyGrant>())
@@ -236,7 +236,7 @@ public sealed class ServiceHubDbContext : DbContext
         entity.Property(e => e.RevokedAt).HasConversion(SortableUtcNullable);
 
         // No FK on NamespaceId — a soft reference. The unique index cannot stop duplicate fleet-wide grants (NULL is distinct
-        // in SQL); the grant service checks that case in code, as 4.0.0 did.
+        // in SQL); the grant service checks that case in code.
         entity.HasIndex(e => new { e.OwnerId, e.GranteeIdentity }).HasDatabaseName("IX_GovernanceGrants_OwnerId_GranteeIdentity");
         entity.HasIndex(e => new { e.OwnerId, e.NamespaceId }).HasDatabaseName("IX_GovernanceGrants_OwnerId_NamespaceId");
         entity.HasIndex(e => new { e.OwnerId, e.GranteeIdentity, e.NamespaceId, e.PillarKind })

@@ -1,7 +1,7 @@
 <Project>
 
   <!--
-    ServiceHub 4.1.0 — settings every project in the solution inherits.
+    ServiceHub — settings every project in the solution inherits.
     ADR-0014 D5: four kinds of project, one dependency direction, enforced by a test
     (ServiceHub.UnitTests/Architecture/DependencyDirectionTests.cs).
   -->
@@ -35,7 +35,7 @@
       reads through vite.config.ts. Two places to bump is how a footer and an API end up disagreeing
       about what is running.
 
-      Unit 7.1 sets it to 4.1.0, which is the single edit that changes the version everywhere at once.
+      Editing .version is the single change that sets the version everywhere at once.
     -->
     <VersionFile>$([System.IO.Path]::Combine('$(MSBuildThisFileDirectory)', '..', '..', '.version'))</VersionFile>
     <VersionPrefix>$([System.IO.File]::ReadAllText($(VersionFile)).Trim())</VersionPrefix>

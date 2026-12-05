@@ -1,7 +1,7 @@
 namespace ServiceHub.Core.Interfaces;
 
 /// <summary>
-/// Restore, the 4.1.0 way (unit 6.13): a bundle is checked, then <i>staged</i> — the live database is never swapped under a
+/// Restore (unit 6.13): a bundle is checked, then <i>staged</i> — the live database is never swapped under a
 /// running server. The next start moves the staged file into place before anything opens the database, and keeps the file it
 /// replaced beside it.
 /// </summary>

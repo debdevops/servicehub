@@ -13,7 +13,7 @@ namespace ServiceHub.Api.Controllers.V1;
 /// The Incident and Trace tabs on Failure Signatures (unit 6.19). <b>Read-only, and from recorded tables only.</b>
 /// </summary>
 /// <remarks>
-/// 4.0.0's incident read-model and cross-cloud trace are not copied: they read tables 4.1.0 does not have, and the trace
+/// There is no live cross-cloud trace: one that
 /// peeked live into every cloud — on a cloud without a repeatable peek every look is a delivery attempt, so a search could
 /// dead-letter the very message it was looking for. Here a trace is what ServiceHub already recorded, and says so.
 /// </remarks>

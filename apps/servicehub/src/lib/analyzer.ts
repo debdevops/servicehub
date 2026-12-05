@@ -3,8 +3,8 @@
  * itself recorded. It is a SUGGESTION: whoever shows it must badge it as one (R3), because it is a
  * reading of the recorded reason, not a fact the cloud reported.
  *
- * 4.0.0's analyser looked for patterns across many messages; a drawer needs the answer for one, so
- * this is deliberately smaller and nothing is copied from it.
+ * A drawer needs the answer for one message, not patterns across many, so
+ * this is deliberately small.
  */
 export interface FailureExplanation {
   /** False when there was nothing recorded to read, so the text is guidance rather than a reading — and is not badged as a suggestion. */
@@ -60,13 +60,13 @@ function parse(json: string | null | undefined): unknown {
   }
 }
 
-// 4.0.0's body patterns: an exception type in a stack-trace line, or a quoted error field in text that is not valid JSON.
+// Body patterns: an exception type in a stack-trace line, or a quoted error field in text that is not valid JSON.
 const bodyPatterns = [/(?:Exception|Error):\s*([^\n\r]{3,160})/, /"(?:error|exception|errorMessage)"\s*:\s*"([^"]{3,160})"/i]
 
 /**
  * The error a message carries itself, when the cloud recorded none (AWS SQS and Google Pub/Sub dead-letter by
  * policy and say nothing). Properties first — a producer that sets an error attribute meant it — then the body.
- * 4.0.0's analyser did the same; without it those clouds' dead letters had no reading at all.
+ * Without this those clouds' dead letters would have no reading at all.
  */
 export function findCarriedError(evidence: MessageEvidence | undefined): { text: string; from: 'body' | 'properties' } | null {
   if (!evidence) return null

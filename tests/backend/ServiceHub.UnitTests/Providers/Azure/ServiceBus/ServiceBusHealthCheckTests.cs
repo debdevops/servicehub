@@ -178,8 +178,11 @@ public sealed class ServiceBusHealthCheckTests
         // A real flood-scale fleet with several unreachable Azure namespaces (stale credentials,
         // a deleted resource group) previously made this check's total duration scale linearly
         // with namespace count — a sequential foreach loop, one slow/failed connection at a time.
-        // 20 namespaces at 200ms "network latency" each would take >=4s sequentially; bounded
-        // concurrent execution must finish in a small fraction of that.
+        // 20 namespaces that each take a while to answer: a sequential loop never has more than one check in flight.
+        // Counted rather than timed: a wall-clock ceiling failed on a loaded machine (2.3 s against 2 s, 2026-12-05).
+        var inFlight = 0;
+        var peak = 0;
+        var gate = new object();
         const int namespaceCount = 20;
         var delay = TimeSpan.FromMilliseconds(200);
 
@@ -196,26 +199,22 @@ public sealed class ServiceBusHealthCheckTests
             wrapperMock.Setup(w => w.TestConnectionAsync(It.IsAny<CancellationToken>()))
                 .Returns(async () =>
                 {
+                    lock (gate) { peak = Math.Max(peak, ++inFlight); }
                     await Task.Delay(delay);
+                    lock (gate) { inFlight--; }
                     return Result.Failure<bool>(Error.ExternalService("err", "unreachable"));
                 });
             _cacheMock.Setup(c => c.GetOrCreate(ns.Id, ns.ConnectionString!))
                 .Returns(wrapperMock.Object);
         }
 
-        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
         var result = await _sut.CheckHealthAsync(new HealthCheckContext());
-        stopwatch.Stop();
 
         result.Status.Should().Be(HealthStatus.Unhealthy);
         result.Data["UnhealthyNamespaces"].Should().Be(namespaceCount);
 
-        // Sequential execution would take at least namespaceCount * delay (4000ms). Bounded
-        // concurrent execution (10 at a time) takes roughly ceil(20/10) * 200ms = 400ms. A
-        // generous 2-second ceiling comfortably separates "parallel" from "sequential" without
-        // being flaky under CI load.
-        stopwatch.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(2),
-            "namespace connectivity checks must run with bounded concurrency, not sequentially");
+        peak.Should().BeGreaterThan(1, "namespace connectivity checks must run concurrently, not sequentially");
+        peak.Should().BeLessThan(namespaceCount, "and the concurrency is bounded");
     }
 
     [Fact]

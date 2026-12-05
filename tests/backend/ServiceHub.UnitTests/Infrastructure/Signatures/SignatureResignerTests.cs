@@ -36,7 +36,7 @@ public sealed class SignatureResignerTests : IDisposable
         _db.Dispose();
     }
 
-    /// <summary>A dead letter signed the version-1 way, with its v1 tally row, exactly as 4.1.0 leaves the database.</summary>
+    /// <summary>A dead letter signed the version-1 way, with its v1 tally row, exactly as an older database holds it.</summary>
     private async Task Seed(string? error, int minute, string entity = "orders", Guid? ns = null, string owner = Owner)
     {
         var m = new DlqMessage

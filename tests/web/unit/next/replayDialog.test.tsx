@@ -68,7 +68,7 @@ describe('Replay dialog (unit F2)', () => {
     open('/azure?dialog=replay&id=7')
     const dialog = await screen.findByRole('dialog')
     await waitFor(() => expect(replayApi.fetchReplayProposal).toHaveBeenCalledWith(7))
-    // The 4.2.0 dialog repeats the one button at the top and the foot, so a long list of checks never hides it.
+    // The dialog repeats the one button at the top and the foot, so a long list of checks never hides it.
     for (const b of await within(dialog).findAllByRole('button', { name: 'Replay 1 message' })) expect(b).toBeEnabled()
     expect(replayApi.replayMessage).not.toHaveBeenCalled()
   })

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Backend line-coverage gate: fails if coverage is below the floor.
 #
-# Usage: check-backend-coverage.sh <results-dir> [floor-percent]      (floor defaults to 60, as in 4.0.0)
+# Usage: check-backend-coverage.sh <results-dir> [floor-percent]      (floor defaults to 60)
 #
 # <results-dir> holds the coverage.cobertura.xml files that `dotnet test --collect:"XPlat Code Coverage"
 # --results-directory <results-dir>` wrote — one per test project; they are merged.

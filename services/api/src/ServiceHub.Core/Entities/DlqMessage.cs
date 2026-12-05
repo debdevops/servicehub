@@ -7,7 +7,7 @@ namespace ServiceHub.Core.Entities;
 /// visits (unit 2.1). A snapshot taken when the message was first seen, plus a small lifecycle.
 /// </summary>
 /// <remarks>
-/// 4.0.0's shape without its analysis columns (failure category, forensic verdict, replay history,
+/// No analysis columns here (failure category, forensic verdict, replay history,
 /// user notes): each of those arrives, by migration, in the unit that produces it.
 /// </remarks>
 public sealed class DlqMessage

@@ -224,7 +224,7 @@ public sealed class WebhookNotifier : IWebhookNotifier
         return await PostAsync(targetResult.Value, payload, $"escalation webhook ({LogRedactor.SanitiseForLog(reasonCode)})", cancellationToken);
     }
 
-    // 4.1.0's addresses: an approval opens the Approve modal on Home; an agent opens its row on the Agents page.
+    // App addresses: an approval opens the Approve modal on Home; an agent opens its row on the Agents page.
     private string? BuildEscalationUrl(string kind, Guid? entryId, string? agentId)
     {
         if (string.IsNullOrWhiteSpace(_options.PublicUrl))

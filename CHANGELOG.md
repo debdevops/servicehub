@@ -81,6 +81,15 @@ Until this release it was served under `/next`; it is now the app.
 
 ### Fixed
 
+- **A replay that took more than 30 seconds was cut off by the browser.** On a deep Pub/Sub backlog, finding the message takes longer than that; the page gave up,
+  the server’s work was cancelled, and the attempt was left as “no recorded answer” for a person to settle. Replay, approve, purge, redrive and send now wait up
+  to five minutes, and a request that does time out says it may still be running instead of “ServiceHub could not reach its API”. Closing or reloading the tab
+  while one is being sent still cancels it.
+- **Review, opened on one approval, said “Nothing else is left waiting.”** It counted only the rows it was opened on, so the remainder was always none while
+  hundreds were held. The footer and the Decline step now say how many other replays stay waiting.
+- **An approval that sent nothing read like a success.** “0 replays sent, each recorded with your name. Each is now being watched…” now reads “No replay was
+  confirmed as sent.”, followed by why.
+- **The Review window cut off its “Waiting” column at laptop widths** on real message ids and long reason names. The reason now wraps between words.
 - **Unblock links in the Replay and Review windows did nothing, or went to the wrong place.** “Settings” and “Connections” changed the address and opened nothing; four others pointed at old-layout addresses. Each now opens a page or window of this layout.
 - **A bell that is not there.** Configuration → Notifications showed an “In-app bell and pop-up” switch, and four other sentences pointed at “the bell”. 5.0.0 has none: they now say Needs your attention.
 - **Send a test message opened on a connection that cannot send.** A sign-in-only connection listed first left the queue list empty with no reason given. A connection that can send is now chosen first, and a list that cannot be read says why.
@@ -166,6 +175,8 @@ Until this release it was served under `/next`; it is now the app.
 
 ### Tests
 
+- The two guide pictures of the Review window (Azure, Google Cloud) were taken again; they showed the old “Nothing else is left waiting” line.
+- A health-check test now counts how many checks run at once instead of timing them; its two-second ceiling failed on a loaded machine.
 - Unit and browser tests for the 5.0.0 shell: overlay host, roles, words, Replay history, Auto Replay rules, Send dialog, Failure signatures, Step Functions and Workflows,
   and accessibility (axe, with colour contrast) of the Logic Apps, Event Grid and Kinesis pages.
 - A layout gate for the 5.0.0 shell that puts real-length names into the narrow cards (the demo's short names hid the defect).
@@ -314,7 +325,7 @@ The last planned release of ServiceHub. Development stops after 4.2.0.
 > ADR-0017) and **cannot open a 4.0.0 SQLite file**. Nothing is migrated: connected clouds,
 > rules, grants, the recovery ledger and audit trail of a 4.0.0 install stay in that install. Run 4.1.0 beside it (different port, different
 > data folder), connect your clouds again, and retire 4.0.0 when you are ready. A 4.0.0 ledger stays readable and offline-verifiable in place (export it from 4.0.0
-> and check it with `scripts/verify-recovery-chain.py`); it does not continue into 4.1.0's new chain. 4.0.0 is frozen, unchanged, in [`archive/servicehub-4.0.0/`](archive/servicehub-4.0.0/) and is
+> and check it with `scripts/verify-recovery-chain.py`); it does not continue into 4.1.0's new chain. 4.0.0 is unchanged at the [`v4.0.0` tag](https://github.com/debdevops/servicehub/tree/v4.0.0) and is
 > still published from `v4.0.x` tags.
 
 ### What 4.1.0 is

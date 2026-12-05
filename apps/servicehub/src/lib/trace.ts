@@ -1,5 +1,5 @@
 /**
- * "Open the trace" (4.2.0). Most messages already carry the id of the distributed trace they belong to. ServiceHub reads it
+ * "Open the trace". Most messages already carry the id of the distributed trace they belong to. ServiceHub reads it
  * from the message's own properties and, if the person has said where their tracing tool lives, links straight to it.
  * Nothing new is stored and nothing is sent: the link is built in the browser and opened by the person.
  */

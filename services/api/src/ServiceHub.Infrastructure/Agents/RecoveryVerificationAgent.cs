@@ -28,7 +28,7 @@ namespace ServiceHub.Infrastructure.Agents;
 /// prove the queue stayed empty (<see cref="ProviderCapabilities.CanProveDlqAbsence"/>), and only when the
 /// namespace is still registered — otherwise ServiceHub cannot have been watching and the outcome is
 /// <c>Unverified</c>. That is <b>not a failure</b>: the replay may have worked perfectly; what is unproven is
-/// the confirmation. The decision is copied unchanged from 4.0.0's worker and never reads a provider's name.
+/// the confirmation. The decision never reads a provider's name.
 /// </para>
 /// It <b>observes</b>: closing an entry is ServiceHub's own bookkeeping, so <c>Changed</c> stays 0.
 /// </remarks>
@@ -169,7 +169,7 @@ public sealed class RecoveryVerificationAgent : IAgent
 
     /// <summary>
     /// Whether the window closed with proven coverage. The static, conservative, per-namespace
-    /// capability check is copied from 4.0.0 unchanged — never the provider's name — and a
+    /// capability check never reads the provider's name, and a
     /// missing namespace means nobody was watching.
     /// </summary>
     /// <remarks>

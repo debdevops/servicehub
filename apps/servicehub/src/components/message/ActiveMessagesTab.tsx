@@ -120,7 +120,7 @@ const INTERVALS = [15, 30, 60] as const
 
 export function Browser({ rows, deadLetterHref = () => '?tab=dlq' }: {
   rows: readonly Row[]
-  /** Where the "Dead-lettered" tile of the chosen queue leads. The 4.2.0 Home tab by default; the 5.0.0 shell passes its own. */
+  /** Where the "Dead-lettered" tile of the chosen queue leads. Has a default; the shell passes its own. */
   deadLetterHref?: (row: Row) => string
 }) {
   const [params, setParams] = useSearchParams()

@@ -8,7 +8,7 @@ namespace ServiceHub.Core.Entities;
 /// can never act where a signature has not earned unattended replay.
 /// </summary>
 /// <remarks>
-/// Shape adapted from 4.0.0, which stored free-form condition JSON. 4.1.0 keeps the three things the design draws — the
+/// It keeps only the three things the design draws — the
 /// failure (reason), the queue, and the signature it was made from — as plain columns: nothing here can grow into a DSL.
 /// </remarks>
 public sealed class AutoReplayRule

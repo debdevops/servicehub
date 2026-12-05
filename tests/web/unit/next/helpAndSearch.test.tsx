@@ -78,7 +78,7 @@ describe('Help (unit F6)', () => {
     expect(await screen.findByText(/Nothing matches/)).toBeInTheDocument()
   })
 
-  it('types no threshold: 4.2.0’s “10 verified at 95%” must come from the trust rules, never from copy', () => {
+  it('types no threshold: “10 verified at 95%” must come from the trust rules, never from copy', () => {
     for (const a of nextHelpAnswers) expect(`${a.question} ${a.answer}`, a.id).not.toMatch(/\b\d+\s*(verified|%)/i)
   })
 

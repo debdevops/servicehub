@@ -73,7 +73,7 @@ function parseCloud(value: string | null): CloudProvider {
 export default function AddCloudModal({ close, initialCloud, homeHref }: Pick<OverlayBodyProps, 'close'> & Partial<Pick<OverlayBodyProps, 'entry'>> & {
   /** The cloud to start on, when the shell knows it (the 5.0.0 shell: the cloud in the address). Otherwise `?cloud=` decides. */
   readonly initialCloud?: CloudProvider
-  /** Where "Open <cloud>" goes. The 4.2.0 Home by default; the 5.0.0 shell passes that cloud's own Home. */
+  /** Where "Open <cloud>" goes. Has a default; the shell passes that cloud's own Home. */
   readonly homeHref?: (provider: CloudProvider) => string
 }) {
   const mayConnect = permission(useMe().data, 'Admin', 'connect a cloud')

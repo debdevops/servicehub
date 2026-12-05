@@ -21,7 +21,7 @@ namespace ServiceHub.Infrastructure.RecoveryLedger;
 /// down, in <see cref="RecoveryLedgerAppendOnlyGuard"/>, so a caller other than this class cannot bypass it.
 /// </summary>
 /// <remarks>
-/// Adapted from 4.0.0's 1,875-line service, keeping only the state machine: open, begin, execute,
+/// Keeps only the state machine: open, begin, execute,
 /// observe, close, verify and the reads those need. Left behind, each for the unit that needs it:
 /// declining and ageing (2.6), autonomy grants, production elevation, epochs and rehearsal.
 /// </remarks>
@@ -457,7 +457,7 @@ public sealed class RecoveryLedgerService : IRecoveryLedger
     /// <inheritdoc />
     public async Task<ChainVerificationResult> VerifyChainAsync(string ownerId, CancellationToken cancellationToken = default)
     {
-        // Epochs are not carried into 4.1.0, so a chain always starts at its own genesis.
+        // There are no epochs, so a chain always starts at its own genesis.
         var events = await _db.RecoveryEvents.AsNoTracking()
             .Where(e => e.OwnerId == ownerId)
             .OrderBy(e => e.Seq)
@@ -844,7 +844,7 @@ public sealed class RecoveryLedgerService : IRecoveryLedger
     /// <inheritdoc />
     public Task<ProductionElevation?> GetLiveProductionElevationAsync(
         string ownerId, Guid namespaceId, CancellationToken cancellationToken = default) =>
-        Task.FromResult<ProductionElevation?>(null); // 4.1.0 ships no elevation: Prod recovery is denied
+        Task.FromResult<ProductionElevation?>(null); // ServiceHub ships no elevation: Prod recovery is denied
 
     /// <inheritdoc />
     public async Task<IReadOnlyList<RecoveryLedgerEntry>> GetAgeingAsync(

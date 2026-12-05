@@ -73,7 +73,7 @@ public abstract class ApiControllerBase : ControllerBase
     /// Governance (unit 5.7): null when the caller holds <paramref name="required"/> for <paramref name="namespaceId"/> (and
     /// <paramref name="pillar"/>), otherwise a 403 <c>permission_denied</c> that says what is missing, what the caller has, and
     /// who can grant it — never a bare 403 (IA §7). Until the first grant exists for an owner, governance is inactive and
-    /// everyone passes (the evaluator's rule, copied from 4.0.0 with its tests). A grant store that cannot be read fails closed.
+    /// everyone passes (the evaluator's rule, pinned by its tests). A grant store that cannot be read fails closed.
     /// </summary>
     protected async Task<ObjectResult?> DeniedUnlessAsync(
         GovernanceRole required, Guid? namespaceId, PillarKind? pillar, string whatFor, CancellationToken cancellationToken)

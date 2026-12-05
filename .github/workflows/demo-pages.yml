@@ -6,10 +6,20 @@
 # One-time setup (repository owner): Settings → Pages → Build and deployment → Source: "GitHub Actions".
 name: Demo page
 
+# It follows main, so the public demo is always the same app as the code. (It used to run on a published release, but a
+# release runs from its tag, and the github-pages environment only lets main deploy — so the page silently stayed old.)
 on:
   workflow_dispatch:
-  release:
-    types: [published]
+  push:
+    branches: [main]
+    paths:
+      - apps/servicehub/**
+      - package.json
+      - package-lock.json
+      - .version
+      - llms.txt
+      - docs/screenshots/readme/home-all.png
+      - .github/workflows/demo-pages.yml
 
 permissions:
   contents: read
@@ -22,6 +32,8 @@ concurrency:
 
 jobs:
   build:
+    # A manual run from another branch or a tag would be refused at deploy; do not start it.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4

@@ -45,7 +45,7 @@ describe('the step-by-step guides in Help', () => {
   })
 
   // 5.0.0: the pictures are `docs/screenshots/<cloud>-5`, shot by scripts/docs-shots/v5.spec.mjs. Each one has numbered callouts, and every number
-  // has its sentence. (The 4.2.0 rule that every control on a screen be numbered is not kept: a 5.0.0 page has hundreds of (i) buttons, and the
+  // has its sentence. (Not every control on a screen is numbered: a page has hundreds of (i) buttons, and the
   // text under a picture names the controls that matter.)
   it.each(Object.keys(guides))('every %s screenshot has numbered callouts, each with its sentence', (cloud) => {
     const keys = JSON.parse(readFileSync(`../../docs/screenshots/${cloud}-5/keys.json`, 'utf8')) as Record<string, { n: number; t: string }[]>
@@ -56,8 +56,8 @@ describe('the step-by-step guides in Help', () => {
       for (const k of keys[name]) expect(k.t.trim().length, `${name} callout ${k.n} has no text`).toBeGreaterThan(10)
     }
   })
-  // The 4.0.0 words stay out of the guides. "Failure signatures" and "Evidence ledger" are page names in the 5.0.0 menu, so they are allowed.
-  it.each(Object.keys(guides))('the %s guide uses no 4.0.0 vocabulary outside the Advanced step (7.6)', (cloud) => {
+  // Retired words stay out of the guides. "Failure signatures" and "Evidence ledger" are page names in the menu, so they are allowed.
+  it.each(Object.keys(guides))('the %s guide uses no retired vocabulary outside the Advanced step (7.6)', (cloud) => {
     const banned = /\b(pillars?|dispositions?|autonomy levels?|attestations?|L[45])\b/i
     // Part 1 is the cloud's own console, so it keeps the cloud's words. "grant" is left out of the list: as a verb it is ordinary English.
     for (const step of guides[cloud].sections.filter((sec) => !sec.part.startsWith('Part 1')).flatMap((sec) => sec.steps)) {

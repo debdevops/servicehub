@@ -3,7 +3,7 @@
 #
 # ROADMAP.md owns the ORDER, the DEPENDENCIES and the STATUS of every unit. TASKS.md owns the CARD
 # that says how to do it. Two files describing the same list is exactly the drift that produced real
-# bugs in 4.0.0's navigation, so it is checked rather than trusted:
+# bugs in an earlier navigation, so it is checked rather than trusted:
 #
 #   1. every unit on the board has a card, and every card is on the board
 #   2. every dependency names a unit that exists

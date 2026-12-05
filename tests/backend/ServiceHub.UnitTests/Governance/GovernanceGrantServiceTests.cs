@@ -10,9 +10,7 @@ using ServiceHub.Infrastructure.Persistence;
 
 namespace ServiceHub.UnitTests.Governance;
 
-// Ported from 4.0.0 (unit 5.7) under the owner-approved 2.6-style exception: 4.1.0's ServiceHubDbContext and IAuditTrail in the
-// setup, and the two audit verifications name RecordAsync (4.1.0) instead of Enqueue (4.0.0) — same row, same action. Every
-// other assertion is 4.0.0's.
+// Unit 5.7. The audit verifications name IAuditTrail.RecordAsync.
 
 public sealed class GovernanceGrantServiceTests : IDisposable
 {

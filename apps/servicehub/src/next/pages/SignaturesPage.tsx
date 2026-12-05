@@ -37,7 +37,7 @@ const answerLabel = { yes: 'Yes', 'not yet': 'Not yet', no: 'No' } as const
 /**
  * Failure signatures (build-plan unit E6; design `p11-failure-signatures`): each kind of failure on one cloud or all of them — is it
  * still happening, does replaying it help, and may the Agent fix it alone? Read-only: it calls no mutating endpoint (a rule is made on
- * Auto Replay). The page and its detail are the 4.2.0 Advanced ones, moved (`SignatureDetail`), with this shell's addresses. Every
+ * Auto Replay). The detail is `SignatureDetail`, with this shell's addresses. Every
  * number comes from the signatures read and each row's trust report (counted from recorded outcomes); nothing is guessed.
  */
 export default function SignaturesPage() {

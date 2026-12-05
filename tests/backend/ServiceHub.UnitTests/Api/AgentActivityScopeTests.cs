@@ -13,7 +13,7 @@ namespace ServiceHub.UnitTests.Api;
 /// <summary>
 /// An agent's activity timeline is read from the ledger by actor, and the ledger is one chain across every namespace. A caller limited to
 /// some namespaces (an OIDC token with namespace scopes) must not receive it — it names failures and queues outside the allow-list.
-/// Copilot flagged this class of leak on four earlier pull requests; this pins it for the 4.1.0 code.
+/// Copilot flagged this class of leak on four earlier pull requests; this pins it.
 /// </summary>
 public sealed class AgentActivityScopeTests
 {

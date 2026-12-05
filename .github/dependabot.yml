@@ -27,8 +27,7 @@ updates:
           - "Azure.*"
 
   # npm packages (React frontend + monorepo workspaces)
-  # Watches the 4.1 workspace root package.json and lockfile. The frozen archive/servicehub-4.0.0 tree is deliberately
-  # NOT watched: any update PR touching it would be rejected by the freeze guard.
+  # Watches the workspace root package.json and lockfile.
   - package-ecosystem: "npm"
     directory: "/"
     schedule:

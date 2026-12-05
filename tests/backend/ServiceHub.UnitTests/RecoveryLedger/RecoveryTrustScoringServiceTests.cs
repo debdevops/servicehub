@@ -8,9 +8,7 @@ using ServiceHub.Infrastructure.RecoveryLedger;
 
 namespace ServiceHub.UnitTests.RecoveryLedger;
 
-// Ported from 4.0.0 under the owner-approved 2.6-style exception (2026-09-26): only the setup lines below changed —
-// 4.1.0's ServiceHubDbContext, and TrustTestLedger supplying the declined/flag writes 4.1.0 does not ship. Every
-// assertion is 4.0.0's.
+// Setup: ServiceHubDbContext, and TrustTestLedger supplying the declined/flag writes the product does not ship.
 
 public sealed class RecoveryTrustScoringServiceTests : IDisposable
 {

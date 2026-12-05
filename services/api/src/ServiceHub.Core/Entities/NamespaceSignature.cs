@@ -6,8 +6,8 @@ namespace ServiceHub.Core.Entities;
 /// two that fail differently do not.
 /// </summary>
 /// <remarks>
-/// Copied in shape from 4.0.0 without <c>HashKind</c>: 4.0.0 kept a second "cluster" vocabulary beside the trust
-/// fingerprint, and 4.1.0 has only the fingerprint. The hash is the fingerprint's <c>Hash</c>, unchanged — changing
+/// There is no <c>HashKind</c> and no second "cluster" vocabulary beside the trust
+/// fingerprint: there is only the fingerprint. The hash is the fingerprint's <c>Hash</c>, unchanged — changing
 /// how it is computed silently invalidates every trust score keyed by it.
 /// </remarks>
 public sealed class NamespaceSignature

@@ -37,7 +37,7 @@ public sealed class EffectiveSignatureTests : IDisposable
         _db.Dispose();
     }
 
-    /// <summary>A message signed the version-1 way, replayed once, with the given result — as 4.1.0 leaves the database.</summary>
+    /// <summary>A message signed the version-1 way, replayed once, with the given result — as an older database holds it.</summary>
     private async Task<(DlqMessage Message, string V1)> Replayed(string error, RecoveryDisposition result)
     {
         var at = T0.AddMinutes(_minute++);

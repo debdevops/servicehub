@@ -27,6 +27,7 @@ import { Skeleton } from '../ui/Skeleton'
 import { Select } from '../ui/Select'
 import ResolveUnknownBody from './ResolveUnknownModal'
 import { pendingTotals } from '../../next/lib/pendingTotals'
+import { camelBreaks } from '../../next/lib/camelBreaks'
 
 /**
  * Approve and Decline (5.10) — `?modal=approve&group=<cloud>:<namespace>` or `&entry=<id>`. One modal, five doors: the bell,
@@ -38,7 +39,7 @@ import { pendingTotals } from '../../next/lib/pendingTotals'
  *   deletes nothing. **Not now** changes nothing: the items stay in the bell (R7).
  */
 export default function ApproveModal({ close, replayedHref = '/?tab=replayed' }: Pick<OverlayBodyProps, 'close'> & Partial<Pick<OverlayBodyProps, 'entry'>> & {
-  /** Where "See them in Replay history" goes. The 4.2.0 shell's default; the 5.0.0 shell passes its own Replay history page. */
+  /** Where "See them in Replay history" goes. There is a default; the shell passes its own Replay history page. */
   readonly replayedHref?: string
 }) {
   const [params] = useSearchParams()
@@ -80,7 +81,7 @@ export default function ApproveModal({ close, replayedHref = '/?tab=replayed' }:
   // `waiting` is that one row, so after answering it the count was always 0 and the screen said "Nothing else is waiting" with 9 others held (found live, 2026-11-19).
   // Approvals only (total also counts stopped agents and hand-offs) and, past the list's cap, counted from total — never the page length.
   // The read is every cloud unless the dialog was opened for one group, so the sentence says which (2026-12-04: "777 still waiting" on
-  // the Azure page, where 544 waited, and "Open Approve again", a 4.2.0 button).
+  // the Azure page, where 544 waited, and "Open Approve again", a button that did not exist).
   const stillWaitingNow = pending.isFetching || !pending.data ? null : pendingTotals(pending.data).approvals
   const where = group ? '' : ' across every cloud'
   if (approve.data) return <Approved results={approve.data} close={close} replayedHref={replayedHref} stillWaiting={stillWaitingNow} where={where} />
@@ -133,8 +134,14 @@ export default function ApproveModal({ close, replayedHref = '/?tab=replayed' }:
   const canProve = namespaces.data?.find((n) => n.id === first.namespaceId)?.capabilities?.canProveDlqAbsence
   const may = permission(me.data, 'Approver', 'answer what the Agent asked', { recover: true, namespaceId: first.namespaceId ?? undefined })
   // The API may hold more than this window carries; say so rather than let "all" mean "some".
-  const total = (entry || chosenEntries) ? waiting.length : Math.max(pending.data?.total ?? 0, waiting.length)
-  const restStay = total - chosen.length
+  const openedHere = !!entry || !!chosenEntries
+  const total = openedHere ? waiting.length : Math.max(pending.data?.total ?? 0, waiting.length)
+  // Opened on particular rows, the rest are everything else waiting for approval, not what is left of those rows: that sum was always 0, so
+  // the window said "Nothing else is left waiting" with 347 others held (found live, 2026-12-05).
+  const restStay = openedHere ? Math.max((pending.data ? pendingTotals(pending.data).approvals : 0) - chosen.length, 0) : total - chosen.length
+  const rest = openedHere
+    ? `${restStay.toLocaleString()} other ${restStay === 1 ? 'replay stays' : 'replays stay'} waiting`
+    : `${restStay.toLocaleString()} other ${restStay === 1 ? 'message stays' : 'messages stay'} waiting`
   const now = new Date()
   const checksSummary = proposal.data ? `${proposal.data.checks.filter((c) => c.state === 'passed').length} of ${proposal.data.checks.length} passed` : undefined
 
@@ -262,7 +269,7 @@ export default function ApproveModal({ close, replayedHref = '/?tab=replayed' }:
                 <li>Nothing is replayed and nothing is deleted. The {chosen.length === 1 ? 'message stays' : 'messages stay'} in the dead-letter queue.</li>
                 <li>Your reason and your name are recorded in the evidence ledger.</li>
                 <li>The Agent won’t ask about {chosen.length === 1 ? 'it' : 'them'} again unless {chosen.length === 1 ? 'it fails' : 'they fail'} again.</li>
-                {restStay > 0 && <li>{restStay.toLocaleString()} other {restStay === 1 ? 'message stays' : 'messages stay'} waiting for you.</li>}
+                {restStay > 0 && <li>{rest} for you{openedHere ? where : ''}.</li>}
               </ul>
             </div>
             <label className="block text-[13px] font-semibold" htmlFor="decline-why">Why not? <span className="font-normal text-[var(--color-text-muted)]">(required — recorded with your name)</span></label>
@@ -282,7 +289,7 @@ export default function ApproveModal({ close, replayedHref = '/?tab=replayed' }:
           <div className="flex flex-wrap items-center justify-end gap-2">
             <span className="flex w-full items-center gap-1.5 text-xs text-[var(--color-text-muted)]">
               <FileText className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              Recorded with your name. {restStay > 0 ? `${restStay.toLocaleString()} other ${restStay === 1 ? 'message stays' : 'messages stay'} waiting.` : 'Nothing else is left waiting.'}
+              Recorded with your name. {restStay > 0 ? `${rest}${openedHere ? where : ''}.` : 'Nothing else is left waiting.'}
             </span>
             <button type="button" onClick={close} className="rounded-lg border border-[var(--color-border)] px-3.5 py-2 font-semibold">Not now</button>
             <button type="button" onClick={() => setDeclining(true)} disabled={busy || !may.allowed} className="rounded-lg border border-[#fecaca] px-3.5 py-2 font-semibold text-[#b91c1c]">Decline…</button>
@@ -437,12 +444,12 @@ function Items({ items, unticked, onToggle, selectedId, onPick, sameEntity }: { 
             className={`cursor-pointer border-t border-[var(--color-border)] align-middle hover:bg-[var(--color-surface-muted)] ${i.id === selectedId ? 'bg-[#f0f9ff]' : ''}`}>
             <td className="px-3 py-2" onClick={(e) => e.stopPropagation()}><input type="checkbox" checked={!unticked.has(i.id)} onChange={() => onToggle(i.id)} className="h-4 w-4" aria-label={`Include ${i.entity ?? 'this message'}`} /></td>
             <td className="px-3 py-2">
-              <button type="button" onClick={(e) => { e.stopPropagation(); onPick(i.id) }} className="block max-w-[220px] truncate text-left font-mono text-[11.5px] font-semibold hover:underline" title={label} aria-label={`Show details of ${m?.messageId ?? i.entity ?? 'this message'}`}>{label}</button>
+              <button type="button" onClick={(e) => { e.stopPropagation(); onPick(i.id) }} className="block max-w-[170px] truncate text-left font-mono text-[11.5px] font-semibold hover:underline" title={label} aria-label={`Show details of ${m?.messageId ?? i.entity ?? 'this message'}`}>{label}</button>
               {showEntity || m ? (
                 <p className="truncate text-xs text-[var(--color-text-muted)]">{showEntity ? <>in <span className="font-mono">{entity}</span></> : null}{m ? `${showEntity ? ' · ' : ''}tried ${m.deliveryCount}×` : ''}</p>
               ) : null}
             </td>
-            <td className="px-3 py-2">{reason && <span className="rounded-full bg-[#fef3c7] px-2.5 py-0.5 text-[11px] font-semibold text-[#92400e]" title={m?.deadLetterErrorDescription ?? undefined}>{reason}</span>}</td>
+            <td className="px-3 py-2 [overflow-wrap:anywhere]">{reason && <span className="inline-block rounded-xl bg-[#fef3c7] px-2.5 py-0.5 text-[11px] font-semibold text-[#92400e]" title={m?.deadLetterErrorDescription ?? undefined}>{camelBreaks(reason)}</span>}</td>
             <td className="whitespace-nowrap px-3 py-2 text-right text-xs text-[var(--color-text-muted)]">{formatAge(i.since, now)}</td>
           </tr>
         )
@@ -473,8 +480,15 @@ function Approved({ results, close, stillWaiting, replayedHref, where }: { resul
   const failed = results.filter((r) => !r.ok)
   return (
     <div className="space-y-4 text-sm" role="status">
-      <p className="flex items-center gap-2 text-base font-semibold"><Check className="h-5 w-5 text-[var(--color-success)]" aria-hidden="true" /> {ok} {ok === 1 ? 'replay' : 'replays'} sent, each recorded with your name.</p>
-      <p className="text-[var(--color-text-muted)]">Each is now being watched to see whether it stays fixed — follow it in Replay history.</p>
+      {/* With nothing sent there is nothing being watched, and a tick would read as success (found live 2026-12-05: "0 replays sent, each recorded…"). */}
+      {ok === 0 ? (
+        <p className="flex items-center gap-2 text-base font-semibold"><TriangleAlert className="h-5 w-5 text-[#d97706]" aria-hidden="true" /> No replay was confirmed as sent.</p>
+      ) : (
+        <>
+          <p className="flex items-center gap-2 text-base font-semibold"><Check className="h-5 w-5 text-[var(--color-success)]" aria-hidden="true" /> {ok} {ok === 1 ? 'replay' : 'replays'} sent, each recorded with your name.</p>
+          <p className="text-[var(--color-text-muted)]">Each is now being watched to see whether it stays fixed — follow it in Replay history.</p>
+        </>
+      )}
       {stillWaiting !== null && stillWaiting > 0 && <p><b>{stillWaiting.toLocaleString()}</b> {stillWaiting === 1 ? 'replay is' : 'replays are'} still waiting for approval{where}. Pending approvals lists the next ones.</p>}
       {stillWaiting === 0 && <p>Nothing else is waiting for you.</p>}
       {failed.length > 0 && (

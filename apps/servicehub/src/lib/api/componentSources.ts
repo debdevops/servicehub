@@ -1,4 +1,4 @@
-import { api } from './client'
+import { api, CLOUD_WORK_TIMEOUT_MS } from './client'
 import { Intent, withIntent } from './intentHeaders'
 
 /**
@@ -100,5 +100,5 @@ export async function fetchRedriveCheck(namespaceId: string, componentKey: strin
 
 /** The one route that asks a cloud to redrive a run. Carries the intent header; Approver only; never retried. */
 export async function redriveRun(namespaceId: string, componentKey: string, itemId: string): Promise<RedriveOutcome> {
-  return (await api.post<RedriveOutcome>(`/namespaces/${namespaceId}/component-redrives/${componentKey}`, null, { params: { itemId }, headers: withIntent(Intent.RedriveExecution) })).data
+  return (await api.post<RedriveOutcome>(`/namespaces/${namespaceId}/component-redrives/${componentKey}`, null, { params: { itemId }, headers: withIntent(Intent.RedriveExecution), timeout: CLOUD_WORK_TIMEOUT_MS })).data
 }

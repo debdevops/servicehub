@@ -208,7 +208,7 @@ public sealed partial class MessagesController : ApiControllerBase
     public sealed record SendRequest(string? Entity, bool IsTopic, string? Body, string? ContentType, IReadOnlyDictionary<string, string>? Properties);
 
     /// <summary>
-    /// Puts one new message onto a queue or topic (unit 6.14). Audited; refused in a Production namespace — 4.1.0 stays out of
+    /// Puts one new message onto a queue or topic (unit 6.14). Audited; refused in a Production namespace — ServiceHub stays out of
     /// production (D46). The answer says what the cloud accepted, and nothing more.
     /// </summary>
     /// <param name="namespaceId">The namespace.</param>

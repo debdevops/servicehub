@@ -35,7 +35,7 @@ export const sectionHelp = {
     needsAttention: h('Needs your attention', 'The things only a person can answer: replays the Agent stopped and asked about, rules that stopped themselves, and agents that stopped reporting. It is empty when nothing is waiting on you.'),
   },
   agents: {
-    acting: h('Acting agents', 'The only agents that can change something in a cloud, and only within the safety checks and your permissions. Everything they do is written to the Recovery Ledger with who and why.'),
+    acting: h('Acting agents', 'The only agents that can change something in a cloud, and only within the safety checks and your permissions. Everything they do is written to the Evidence ledger with who and why.'),
     watching: h('Watching agents', 'Agents that look, record and decide. They never change your cloud; the worst they can do is raise something for a person.'),
     health: h('Agent Health', 'How the running agents are doing, judged from their own rounds — never self-reported. Degraded: it ran but something it needed was partly unavailable. Unhealthy: its rounds keep failing. Not run yet: it has not finished a round since the server started.'),
     contract: h('What it may and may not do', 'The agent’s written contract. It is enforced, not just described: an agent that tries something outside it is stopped and flagged.'),

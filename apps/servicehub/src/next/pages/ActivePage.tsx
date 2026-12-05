@@ -40,7 +40,7 @@ interface Line {
 
 /**
  * Active messages (build-plan unit E3; design `p08-active-messages`): what has NOT failed — still waiting in a queue or subscription —
- * per place, with counts that say how far they can be trusted. Browsing a place opens the 4.2.0 browser (the same peek, filters,
+ * per place, with counts that say how far they can be trusted. Browsing a place opens the message browser (the same peek, filters,
  * Follow live and Scheduled) below the table, and only where the connection's capability says a look changes nothing
  * (`supportsRepeatablePeek`); where it does not, the row says so and no peek is ever made. Nothing here can be replayed.
  */

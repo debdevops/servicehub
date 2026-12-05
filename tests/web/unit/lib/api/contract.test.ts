@@ -1,10 +1,12 @@
-import type { AxiosRequestConfig, AxiosResponse } from 'axios'
+import { AxiosError, type AxiosRequestConfig, type AxiosResponse } from 'axios'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { api } from '@/lib/api/client'
+import { api, toProblem } from '@/lib/api/client'
 import { INTENT_HEADER } from '@/lib/api/intentHeaders'
 import * as agents from '@/lib/api/agents'
 import * as backup from '@/lib/api/backup'
+import * as components from '@/lib/api/componentSources'
 import * as insights from '@/lib/api/insights'
+import * as messages from '@/lib/api/messages'
 import * as namespaces from '@/lib/api/namespaces'
 import * as pending from '@/lib/api/pendingWork'
 import * as recovery from '@/lib/api/recovery'
@@ -18,7 +20,7 @@ import * as signatures from '@/lib/api/signatures'
  * network: which verb, which path, which query, and — for anything that changes state — that the intent header rides along (the API
  * refuses a mutating request without it). A client that drifts from the controller fails here, before it fails on a live cloud.
  */
-type Seen = { method: string; url: string; params?: unknown; data?: unknown; intent?: string }
+type Seen = { method: string; url: string; params?: unknown; data?: unknown; intent?: string; timeout?: number }
 let seen: Seen[] = []
 let original: typeof api.defaults.adapter
 
@@ -29,6 +31,7 @@ beforeEach(() => {
     seen.push({
       method: String(config.method).toUpperCase(),
       url: String(config.url),
+      timeout: config.timeout,
       params: config.params,
       data: typeof config.data === 'string' ? JSON.parse(config.data) : config.data,
       intent: (config.headers as unknown as { get(name: string): string | undefined }).get(INTENT_HEADER),
@@ -201,5 +204,30 @@ describe('agent wording', () => {
     expect(agents.cadenceWords(30)).toBe('every 30 seconds')
     expect(agents.cadenceWords(60)).toBe('every minute')
     expect(agents.cadenceWords(3600)).toBe('every hour')
+  })
+})
+
+/**
+ * Moving or deleting one message means finding it first, and on a deep Pub/Sub or SQS backlog that takes longer than the client's
+ * ordinary 30 s. Giving up early cancelled the server's work and left the attempt with no recorded answer (found live, 2026-12-05).
+ */
+describe('a call that makes a cloud do work waits for the answer', () => {
+  const slow: [string, () => Promise<unknown>][] = [
+    ['replay', () => replay.replayMessage(5)],
+    ['approve', () => pending.approvePending('p1')],
+    ['purge', () => replay.purgeMessage(5, 'dup')],
+    ['redrive', () => components.redriveRun('n1', 'step-functions', 'i1')],
+    ['send', () => messages.sendMessage({ namespaceId: 'n1', entityName: 'orders', body: 'x' } as never)],
+  ]
+  it.each(slow)('%s', async (_name, call) => {
+    await call()
+    expect(last().method).toBe('POST')
+    expect(last().timeout).toBeGreaterThanOrEqual(300_000)
+  })
+
+  it('says a timed-out request may still be running, never that the API is not there', () => {
+    const problem = toProblem(new AxiosError('timeout of 300000ms exceeded', 'ECONNABORTED'))
+    expect(problem.code).toBe('timed_out')
+    expect(problem.message).toMatch(/may still be working/)
   })
 })

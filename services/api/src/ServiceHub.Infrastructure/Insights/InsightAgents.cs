@@ -14,7 +14,7 @@ namespace ServiceHub.Infrastructure.Insights;
 internal sealed record Noticed(string OwnerId, string Key, Guid? NamespaceId, string? EntityName, int Severity, string What, IReadOnlyDictionary<string, double>? Metrics);
 
 /// <summary>
-/// What every Insights agent shares (unit 6.18): run one copied 4.0.0 engine over every connected namespace, then make the
+/// What every Insights agent shares (unit 6.18): run one engine over every connected namespace, then make the
 /// findings table match what is true now — new ones added, ones still true refreshed, ones no longer true marked cleared.
 /// Watch · Observes: nothing here replays, opens a rule, or changes authority. No language model.
 /// </summary>
@@ -104,7 +104,7 @@ public abstract class InsightAgent : IAgent
     }
 }
 
-/// <summary>Spikes and drops in dead letters per queue — 4.0.0's anomaly engine, unchanged.</summary>
+/// <summary>Spikes and drops in dead letters per queue — the anomaly engine.</summary>
 public sealed class AnomalyInsightAgent(IServiceScopeFactory scopes, IConfiguration configuration) : InsightAgent(scopes, configuration,
     "anomaly", "insights-anomaly", "Spike Watcher",
     "Notices when a queue is dead-lettering far more — or far less — than its own last four days.",
@@ -115,7 +115,7 @@ public sealed class AnomalyInsightAgent(IServiceScopeFactory scopes, IConfigurat
             .Select(x => new Noticed(x.Ns.OwnerId, $"{x.Ns.Id}|{x.Anomaly.EntityName}|{x.Anomaly.Type}", x.Ns.Id, x.Anomaly.EntityName, x.Anomaly.Severity, x.Anomaly.Description, x.Anomaly.Metrics))];
 }
 
-/// <summary>Dead-letter backlogs growing towards a threshold — 4.0.0's backlog forecast, unchanged.</summary>
+/// <summary>Dead-letter backlogs growing towards a threshold — the backlog forecast.</summary>
 public sealed class BacklogInsightAgent(IServiceScopeFactory scopes, IConfiguration configuration) : InsightAgent(scopes, configuration,
     "backlog", "insights-backlog", "Backlog Forecaster",
     "Projects when a growing dead-letter backlog will cross its threshold, from how fast it has been growing.",
@@ -136,7 +136,7 @@ public sealed class BacklogInsightAgent(IServiceScopeFactory scopes, IConfigurat
     }
 }
 
-/// <summary>The same kind of trouble in several places at once — 4.0.0's correlation engine, unchanged.</summary>
+/// <summary>The same kind of trouble in several places at once — the correlation engine.</summary>
 public sealed class CorrelationInsightAgent(IServiceScopeFactory scopes, IConfiguration configuration) : InsightAgent(scopes, configuration,
     "correlation", "insights-correlation", "Pattern Linker",
     "Notices when queues in different namespaces or clouds spike together — often one shared cause.",
@@ -152,7 +152,7 @@ public sealed class CorrelationInsightAgent(IServiceScopeFactory scopes, IConfig
     }
 }
 
-/// <summary>Plain-English summaries over the other findings — 4.0.0's templated narration, unchanged. Shown as a suggestion (R3).</summary>
+/// <summary>Plain-English summaries over the other findings — templated narration. Shown as a suggestion (R3).</summary>
 public sealed class NarrationInsightAgent(IServiceScopeFactory scopes, IConfiguration configuration) : InsightAgent(scopes, configuration,
     "narration", "insights-narration", "Narrator",
     "Writes a short, templated summary of what the other Insights agents found — fixed sentences, no AI.",

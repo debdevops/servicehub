@@ -1,14 +1,9 @@
-# The frozen archive is never in the image (ADR-0014 D3), and excluding it keeps the build
-# context small — it is by far the largest thing in the repository.
-archive/
-
 .git/
 .github/
 docs/
 docs-private/
 deploy/
 self-hosting/
-azuredevops/
 
 **/node_modules/
 **/bin/

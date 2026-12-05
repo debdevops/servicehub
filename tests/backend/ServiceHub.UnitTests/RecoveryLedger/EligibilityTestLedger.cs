@@ -9,10 +9,10 @@ using ServiceHub.Infrastructure.RecoveryLedger;
 namespace ServiceHub.UnitTests.RecoveryLedger;
 
 /// <summary>
-/// Test harness for the eligibility gate's ported tests. 4.0.0's tests drove elevation, autonomy grants
-/// and emergency stop through its full ledger; when this was written 4.1.0's ledger carried none of them (elevation is
+/// Test harness for the eligibility gate's tests, which drive elevation, autonomy grants
+/// and emergency stop through a ledger; when this was written the ledger carried none of them (elevation is
 /// not shipped, emergency stop is 6.10; autonomy grants arrived later, in 4.1, and the gate's tests still set them here in
-/// memory). This wraps the REAL 4.1.0 ledger — lineage,
+/// memory). This wraps the REAL ledger — lineage,
 /// events, entries all real — and supplies just those three external states in memory, under the
 /// method names and signatures the tests already call, so no assertion had to change.
 /// </summary>
@@ -29,7 +29,7 @@ internal sealed class EligibilityTestLedger : IRecoveryLedger
         _real = new RecoveryLedgerService(db);
     }
 
-    // ── What 4.0.0's ledger offered and the tests call ─────────────────────────
+    // ── Extra members the tests call ─────────────────────────
 
     public async Task<Result<RecoveryOperation>> RecordEmergencyControlEventAsync(
         string ownerId, RecoveryActor actor, bool activate, string? reason, CancellationToken cancellationToken = default)
@@ -111,7 +111,7 @@ internal sealed class EligibilityTestLedger : IRecoveryLedger
         string ownerId, Guid namespaceId, CancellationToken cancellationToken = default) =>
         Task.FromResult(_elevations.FirstOrDefault(e => e.OwnerId == ownerId && e.NamespaceId == namespaceId && e.IsLiveAt(DateTimeOffset.UtcNow)));
 
-    // ── Straight delegation to the real 4.1.0 ledger ────────────────────────────
+    // ── Straight delegation to the real ledger ────────────────────────────
 
     public Task<Result<RecoveryOperation>> OpenOperationAsync(OpenRecoveryOperationRequest request, CancellationToken cancellationToken = default) => _real.OpenOperationAsync(request, cancellationToken);
     public Task<Result<RecoveryLedgerEntry>> BeginEntryAsync(BeginRecoveryEntryRequest request, CancellationToken cancellationToken = default) => _real.BeginEntryAsync(request, cancellationToken);
@@ -147,7 +147,7 @@ internal sealed class EligibilityTestLedger : IRecoveryLedger
         Task.FromResult<IReadOnlyList<AutonomyGrant>>([.. _grants.Values.Where(g => g.OwnerId == ownerId)]);
 }
 
-/// <summary>The archived tests borrow this from 4.0.0's metrics tests, which are not part of this unit.</summary>
+/// <summary>A small helper the gate's tests share.</summary>
 internal sealed class FakeMeterFactory : System.Diagnostics.Metrics.IMeterFactory
 {
     public System.Diagnostics.Metrics.Meter Create(System.Diagnostics.Metrics.MeterOptions options) => new(options);

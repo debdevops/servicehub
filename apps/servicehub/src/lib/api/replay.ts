@@ -1,4 +1,4 @@
-import { api } from './client'
+import { api, CLOUD_WORK_TIMEOUT_MS } from './client'
 import { Intent, withIntent } from './intentHeaders'
 import type { CloudProvider, EnvironmentKind } from './namespaces'
 import type { MessageGist } from './messageGist'
@@ -71,7 +71,7 @@ export interface ReplayVerification {
   readonly confidence: 'Exact' | 'Heuristic' | null
   readonly watchUntil: string | null
   readonly canConfirm: boolean
-  /** Always absent in 4.1.0 (no observer setup is offered); kept so the response shape does not change. */
+  /** Always absent (no observer setup is offered here); kept so the response shape does not change. */
   readonly remedy: string | null
 }
 
@@ -116,12 +116,12 @@ export async function fetchReplayProposal(dlqMessageId: number): Promise<ReplayP
 
 /** The one execution route. Carries the intent header; a stray request without it is refused. */
 export async function replayMessage(dlqMessageId: number): Promise<ReplayOutcome> {
-  return (await api.post<ReplayOutcome>(`/dead-letters/${dlqMessageId}/replay`, null, { headers: withIntent(Intent.ReplayMessage) })).data
+  return (await api.post<ReplayOutcome>(`/dead-letters/${dlqMessageId}/replay`, null, { headers: withIntent(Intent.ReplayMessage), timeout: CLOUD_WORK_TIMEOUT_MS })).data
 }
 
 /** Deletes one dead letter for good (unit 6.15) — through the gate and the ledger, with the reason recorded. */
 export async function purgeMessage(dlqMessageId: number, reason: string): Promise<ReplayOutcome> {
-  return (await api.post<ReplayOutcome>(`/dead-letters/${dlqMessageId}/purge`, { reason }, { headers: withIntent(Intent.PurgeMessage) })).data
+  return (await api.post<ReplayOutcome>(`/dead-letters/${dlqMessageId}/purge`, { reason }, { headers: withIntent(Intent.PurgeMessage), timeout: CLOUD_WORK_TIMEOUT_MS })).data
 }
 
 const providerParam = (p: CloudProvider) => ({ azure: 'Azure', aws: 'Aws', gcp: 'Gcp' })[p]

@@ -46,7 +46,7 @@ async function sideScrolls(page: Page) {
 /**
  * A laptop, the 1366 machine and a large monitor: nothing scrolls sideways, not even a table inside its own box. Below that
  * (1024, and a 768 tablet) the menu takes 224 px and a ten-column table may scroll inside its box; the PAGE still may not
- * (the last test). Changed with the 5.0.0 layout, which has a permanent left menu the 4.2.0 one did not.
+ * (the last test). Changed with the 5.0.0 layout, which has a permanent left menu.
  */
 const widths = [1280, 1366, 1920] as const
 
@@ -103,6 +103,35 @@ test.describe('cards with real-length names (5.0.0)', () => {
       })
       test.skip(stretched === 0, 'this screen has no table in a narrow card')
       expect((await sideScrolls(page)).filter((s) => s.startsWith('page:'))).toEqual([])
+    })
+  }
+})
+
+/**
+ * The Review window beside its message panel (found live, 2026-12-05: a long id and the reason "MaxDeliveryCountExceeded" pushed the
+ * "Waiting" column out of sight at 1366). The demo's names are shorter, so the real-length ones are put into the row first.
+ */
+test.describe('the Review window with real-length values', () => {
+  for (const width of [1280, 1366]) {
+    test(`shows every column at ${width}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 768 })
+      await page.goto('/demo/all/approvals')
+      await page.getByRole('link', { name: 'Review', exact: true }).first().click()
+      const dialog = page.getByRole('dialog')
+      await expect(dialog.getByRole('columnheader', { name: 'Waiting', exact: true })).toBeVisible()
+      await dialog.locator('tbody tr').first().evaluate((row) => {
+        const id = row.querySelector('button')!
+        id.textContent = '86918fbee82e49b183865fb8d67d43aa'
+        // The demo's approvals carry no reason, so the cell gets a real one: the cell, not the pill, is what has to let it wrap.
+        const reason = document.createElement('span')
+        reason.className = 'inline-block rounded-xl px-2.5 py-0.5 text-[11px] font-semibold'
+        reason.textContent = 'MaxDeliveryCountExceeded'
+        row.querySelectorAll('td')[2]!.replaceChildren(reason)
+      })
+      const overflow = await dialog.evaluate((d) => [...d.querySelectorAll<HTMLElement>('*')]
+        .filter((e) => /(auto|scroll)/.test(getComputedStyle(e).overflowX) && e.scrollWidth > e.clientWidth + 1)
+        .map((e) => `${e.scrollWidth} in ${e.clientWidth}`))
+      expect(overflow).toEqual([])
     })
   }
 })

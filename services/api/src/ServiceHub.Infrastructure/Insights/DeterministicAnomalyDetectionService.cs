@@ -15,8 +15,8 @@ namespace ServiceHub.Infrastructure.Insights;
 /// every number here is derived from <see cref="ServiceHubDbContext.DlqMessages"/> counts, reproducible
 /// by anyone re-running the same query (roadmap §5.B, I3).
 /// </summary>
-/// <remarks>Copied from 4.0.0 (unit 6.18). Adapted only where 4.1.0 differs: the recommended actions name 4.1.0's screens
-/// (Failure Signatures, Auto Replay) instead of 4.0.0's, which no longer exist — found in the live pass.</remarks>
+/// <remarks>Unit 6.18. The recommended actions must name screens that exist
+/// (Failure Signatures, Auto Replay) — found in the live pass.</remarks>
 public sealed class DeterministicAnomalyDetectionService : IAnomalyDetectionService
 {
     /// <summary>Number of trailing windows (equal in length to the current window) used as the baseline.</summary>

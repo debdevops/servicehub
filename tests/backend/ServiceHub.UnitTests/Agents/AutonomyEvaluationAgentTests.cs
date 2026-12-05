@@ -18,10 +18,8 @@ using ServiceHub.Core.Results;
 
 namespace ServiceHub.UnitTests.Agents;
 
-// Ported from 4.0.0's AutonomyEvaluationWorkerTests under the owner-approved 2.6-style exception (2026-09-26). Changed:
-// setup only — 4.1.0's ServiceHubDbContext, TrustTestLedger for the flag writes, the worker is now an agent (so the
-// event bus is found in the sweep's scope, not the root), and the circuit-breaker section is dropped (unit 3.6).
-// Every remaining assertion is 4.0.0's.
+// Setup: ServiceHubDbContext, and TrustTestLedger for the flag writes. The event bus is found in the sweep's scope, not the
+// root. The circuit breaker belongs to rules (unit 3.6) and is not tested here.
 
 /// <summary>
 /// Phase D coverage for <see cref="AutonomyEvaluationAgent"/>: the sweep finds every signature
@@ -773,7 +771,7 @@ public sealed class AutonomyEvaluationAgentTests : IDisposable
         grant.CurrentLevel.Should().Be(AutonomyLevel.Standing);
     }
 
-    // (4.0.0's SweepAutoReplayCircuitBreakersAsync tests are not ported: 4.1.0's rules own their breaker — unit 3.6.)
+    // (Circuit-breaker tests live with the rules, which own their breaker — unit 3.6.)
 
     // ── ADR-0010 §Decision phase 2, M2.4: the production ceiling ────────────
 

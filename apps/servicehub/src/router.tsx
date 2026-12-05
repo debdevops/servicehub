@@ -8,8 +8,7 @@ import { nextRoute } from './next/router'
  * cannot be in the menu without a route, or have a route nothing links to (`tests/web/unit/next/navigation.test.ts`).
  * Dialogs and panels are URL states (`?dialog=` · `?panel=`) on the page you are on.
  *
- * Until the cutover (build-plan unit I1, 2026-11-11) the 4.2.0 layout was mounted here and this one under `/next`. The 4.2.0
- * addresses are kept as redirects inside `nextRoute`.
+ * Old addresses (from before build-plan unit I1, 2026-11-11) are kept as redirects inside `nextRoute`.
  */
 export const routes: RouteObject[] = [
   nextRoute,

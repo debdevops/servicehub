@@ -11,7 +11,7 @@ const dot = { running: 'bg-green-400', paused: 'bg-amber-400', 'partly-paused': 
 
 /**
  * The right-hand end of the header (build-plan unit B3): the Agent's state, the Emergency stop button, and the caller's role.
- * Each is read from the same hooks the 4.2.0 pages use — the role from `/me` (the recovery role, which is what Review and Replay
+ * Each is read from the same hooks the pages use — the role from `/me` (the recovery role, which is what Review and Replay
  * need), the Agent from the running agents, the stop from `/settings/emergency-stop`.
  */
 export function HeaderStatus() {

@@ -11,7 +11,7 @@ import { Skeleton } from '../ui/Skeleton'
 
 const dot: Readonly<Record<string, string>> = { first_seen: '#ef4444', came_back: '#fca5a5', replayed: '#0284c7', purged: '#6b7280', dead_lettered: '#ef4444' }
 
-/** Where the story's links go. The 4.2.0 Advanced page passes nothing and keeps its addresses; the 5.0.0 shell passes its own. */
+/** Where the story's links go. Passing nothing keeps the default addresses; the shell passes its own. */
 export interface StoryLinks {
   readonly evidence: (entryId: string) => string
   readonly message: (namespaceId: string, dlqMessageId: number) => string

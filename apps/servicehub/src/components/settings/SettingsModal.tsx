@@ -69,7 +69,7 @@ export default function SettingsModal() {
   )
 }
 
-/** `addHref` is where "Add a cloud" goes: the 4.2.0 modal over this page by default, or whatever the 5.0.0 shell passes. */
+/** `addHref` is where "Add a cloud" goes: a modal over this page by default, or whatever the shell passes. */
 export function Connections({ admin, addHref: given }: { admin: { allowed: boolean; reason: string | null }; addHref?: string }) {
   const namespaces = useNamespaces()
   const { pathname, search } = useLocation()

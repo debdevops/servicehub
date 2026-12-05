@@ -19,7 +19,7 @@ describe('explainFailure — the one-line reading for a table row', () => {
   it('never invents a reading it does not have', () => expect(headline('SomethingOdd', 'zzz')).toBe('No reading available — see the recorded reason'))
 })
 
-describe('explainFailure — when the cloud recorded nothing, the message is read instead (as 4.0.0 did)', () => {
+describe('explainFailure — when the cloud recorded nothing, the message is read instead ', () => {
   it('reads an error the producer put in the properties', () => {
     const e = explainFailure(null, null, 5, { propertiesJson: '{"shs-error-type":"Required field customerId missing"}' })
     expect(e.failingField).toBe('customerId')

@@ -1,5 +1,5 @@
 # ServiceHub on Azure: one small VM, one data disk, the published container, and no way in from the internet except SSH from
-# one address. People reach ServiceHub through an SSH tunnel — ServiceHub 4.1.0 has no sign-in, so its port is never exposed.
+# one address. People reach ServiceHub through an SSH tunnel — ServiceHub 5.0.0 has no sign-in, so its port is never exposed.
 
 locals {
   tags  = merge(var.tags, { app = "servicehub" })

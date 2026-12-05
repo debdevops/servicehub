@@ -1,8 +1,8 @@
 /**
- * The keyboard shortcuts of the 5.0.0 shell (build-plan unit F6, the keyboard half) — and ONLY those that work (the 4.2.0 rule 6.6): a test
+ * The keyboard shortcuts of the shell (build-plan unit F6, the keyboard half) — and ONLY those that work (rule 6.6): a test
  * presses every key listed here and checks it does what the line says, so a line cannot outlive its shortcut. A single key never fires
  * inside a text field or with a modifier; Esc belongs to whatever is open (the overlay host closes it).
- * The 4.2.0 "A — switch Simple / Advanced" is gone because the switch is: there is one surface now (ADR draft 0019).
+ * There is no Simple / Advanced switch and so no key for it: there is one surface (ADR draft 0019).
  */
 export interface NextShortcut {
   readonly keys: string

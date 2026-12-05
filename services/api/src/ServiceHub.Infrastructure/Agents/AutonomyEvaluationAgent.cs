@@ -18,8 +18,8 @@ namespace ServiceHub.Infrastructure.Agents;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Adapted from 4.0.0's <c>AutonomyEvaluationWorker</c>: the grant sweep and <see cref="DetermineTransition"/> are
-/// taken unchanged; its success-rate circuit breaker is not — 4.1.0's rules own their breaker (unit 3.6).
+/// It runs the grant sweep and <see cref="DetermineTransition"/>.
+/// It has no success-rate circuit breaker: rules own their breaker (unit 3.6).
 /// </para>
 /// <para>
 /// <b>What it will never do.</b> Promote past what the evidence shows (L3→L4 needs 10 verified outcomes at ≥95%,
@@ -101,7 +101,7 @@ public sealed class AutonomyEvaluationAgent : IAgent
         public int Demoted { get; set; }
     }
 
-    /// <summary>Sweeps one owner's signatures with replay evidence. Internal so tests can drive one sweep (4.0.0's signature).</summary>
+    /// <summary>Sweeps one owner's signatures with replay evidence. Internal so tests can drive one sweep (one sweep).</summary>
     internal async Task SweepOwnerAsync(IServiceProvider services, string ownerId, CancellationToken cancellationToken, SweepTotals? totals = null)
     {
         totals ??= new SweepTotals();
@@ -238,7 +238,7 @@ public sealed class AutonomyEvaluationAgent : IAgent
     /// <summary>
     /// Decides one signature's next transition, if any. Never below L3 or above L5, never skips a tier in one sweep,
     /// never promotes into a tier the evidence does not satisfy, and never promotes where the cloud cannot prove absence
-    /// — while demotion is always allowed, because withdrawing trust is always safe. Copied from 4.0.0 unchanged.
+    /// — while demotion is always allowed, because withdrawing trust is always safe.
     /// </summary>
     internal static (AutonomyLevel NewLevel, string Reason)? DetermineTransition(
         AutonomyLevel currentLevel, SignatureTrustEvidence evidence, bool canProveDlqAbsence)

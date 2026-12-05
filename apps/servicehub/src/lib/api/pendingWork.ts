@@ -1,4 +1,4 @@
-import { api } from './client'
+import { api, CLOUD_WORK_TIMEOUT_MS } from './client'
 import { Intent, withIntent } from './intentHeaders'
 import type { CloudProvider, EnvironmentKind } from './namespaces'
 import type { ReplayOutcome } from './replay'
@@ -56,7 +56,7 @@ export async function fetchPendingWork(scope: PendingWorkScope = {}): Promise<Pe
 
 /** Yes: replays through the one gated route, as you. */
 export async function approvePending(entryId: string): Promise<ReplayOutcome> {
-  return (await api.post<ReplayOutcome>(`/pending-work/${entryId}/approve`, undefined, { headers: withIntent(Intent.ApproveEscalation) })).data
+  return (await api.post<ReplayOutcome>(`/pending-work/${entryId}/approve`, undefined, { headers: withIntent(Intent.ApproveEscalation), timeout: CLOUD_WORK_TIMEOUT_MS })).data
 }
 
 /**

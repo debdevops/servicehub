@@ -1,6 +1,6 @@
 # ServiceHub on AWS: one small EC2 instance, one data volume, the published container, and NO inbound rule at all.
 # People reach ServiceHub through Session Manager port forwarding — there is no SSH key and no open port.
-# ServiceHub 4.1.0 has no sign-in, so its port is never exposed.
+# ServiceHub 5.0.0 has no sign-in, so its port is never exposed.
 
 locals {
   image       = var.image != "" ? var.image : "ghcr.io/debdevops/servicehub:${var.servicehub_version}"

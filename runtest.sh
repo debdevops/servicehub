@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ServiceHub 4.1.0 — the test suites.
+# ServiceHub — the test suites.
 #
 # Every test lives under tests/ — see tests/README.md. This is the local twin of .github/workflows/ci.yml.
 #
@@ -96,12 +96,6 @@ if [ "$MODE" = "--all" ]; then
   step "Roadmap board vs task cards"
   ./.github/scripts/verify-roadmap.sh
 
-  step "Archive freeze guard (against origin/main)"
-  if git rev-parse --verify --quiet origin/main >/dev/null; then
-    ./.github/scripts/archive-freeze-guard.sh origin/main
-  else
-    echo "  skipped — no origin/main in this clone"
-  fi
 fi
 
 printf '\n\033[32m✓ Done.\033[0m\n'

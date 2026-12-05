@@ -126,7 +126,7 @@ public static class PersistenceServiceCollectionExtensions
     /// Takes the instance lock, then applies migrations. Call once at startup, before serving.
     /// </summary>
     /// <exception cref="InvalidOperationException">
-    /// Another instance holds the data directory, or the file is not a ServiceHub 4.1.0 database.
+    /// Another instance holds the data directory, or the file is not a database ServiceHub 5.0.0 can open.
     /// </exception>
     public static async Task InitializeServiceHubDatabaseAsync(
         this IServiceProvider services, CancellationToken cancellationToken = default)
@@ -199,7 +199,7 @@ public static class PersistenceServiceCollectionExtensions
 
     private static InvalidOperationException NotRecognised(string dbPath, string reason) =>
         new(
-            $"The database at '{dbPath}' is not a ServiceHub 4.1.0 database: {reason}. " +
+            $"The database at '{dbPath}' is not a database ServiceHub 5.0.0 can open: {reason}. " +
             "ServiceHub starts from a fresh schema and cannot open a database created by another application or version (ADR-0015). " +
             "Point ServiceHub:DataDirectory at an empty directory to start clean.");
 }
