@@ -77,14 +77,14 @@ describe('the component list (unit D1)', () => {
     }
   })
 
-  it('shows region or project only when a connection has one, taken from what is stored', async () => {
+  it('shows region or project under the connection’s name, only when it has one, taken from what is stored', async () => {
     const { unmount } = open('/aws/c/sqs', [component({ namespaceId: 'x', cloud: 'aws', componentKey: 'sqs', name: 'prod' })], [ns('x', { awsRegion: 'eu-west-1' })])
-    expect(await screen.findByRole('columnheader', { name: 'Region / project' })).toBeInTheDocument()
-    expect(screen.getByText('eu-west-1')).toBeInTheDocument()
+    expect(await screen.findByRole('rowheader', { name: /prod.*eu-west-1/ })).toBeInTheDocument()
+    expect(screen.queryByRole('columnheader', { name: 'Region / project' })).not.toBeInTheDocument()
     unmount()
     open('/azure/c/service-bus', [component()], [ns('ns-azure')])
     await screen.findByRole('table')
-    expect(screen.queryByRole('columnheader', { name: 'Region / project' })).not.toBeInTheDocument()
+    expect(screen.getByRole('rowheader')).toHaveTextContent(/^orders-sb$/)
   })
 
   it('View opens that connection’s own page, and Connect opens the connect dialog for this component', async () => {

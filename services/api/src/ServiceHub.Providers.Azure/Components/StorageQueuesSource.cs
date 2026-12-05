@@ -152,8 +152,15 @@ public sealed partial class StorageQueuesSource : IComponentSource
             }
             else
             {
-                queues = [(place.Groups["a"].Value, place.Groups["q"].Value)];
-                await AddLinksAsync(ns, links, budget.Token, ct).ConfigureAwait(false);
+                var (account, queue) = (place.Groups["a"].Value, place.Groups["q"].Value);
+                var confirmed = await ConfirmAsync(ns, account, queue, budget.Token, ct).ConfigureAwait(false);
+                if (confirmed.Error is not null)
+                {
+                    return Result.Failure<FailedItemsPage>(confirmed.Error);
+                }
+
+                queues = [(account, queue)];
+                links[$"{account}/{queue}"] = QueueLink(confirmed.Queue!);
             }
 
             var results = await SourceReads.RunAsync(
@@ -194,59 +201,70 @@ public sealed partial class StorageQueuesSource : IComponentSource
             return Result.Failure<FailedItemDetail?>(Error.Validation("Azure.StorageQueues.InvalidItem", "That is not a poison-queue message."));
         }
 
+        using var budget = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        budget.CancelAfter(ComponentSourceLimits.ListingBudget);
         try
         {
-            var peek = await _reader.ListMessagesAsync(ns, m.Groups["a"].Value, m.Groups["q"].Value, AzureStorageQueuesReader.MaxPeek, ct).ConfigureAwait(false);
+            var (account, queue) = (m.Groups["a"].Value, m.Groups["q"].Value);
+            var confirmed = await ConfirmAsync(ns, account, queue, budget.Token, ct).ConfigureAwait(false);
+            if (confirmed.Error is not null)
+            {
+                return Result.Failure<FailedItemDetail?>(confirmed.Error);
+            }
+
+            var peek = await _reader.ListMessagesAsync(ns, account, queue, AzureStorageQueuesReader.MaxPeek, budget.Token).ConfigureAwait(false);
             var message = peek.Items.FirstOrDefault(x => string.Equals(x.MessageId, m.Groups["m"].Value, StringComparison.Ordinal));
             if (message is null)
             {
                 return Result.Success<FailedItemDetail?>(null);
             }
 
-            // The detail opens the same portal link the list shows; a failed discovery just leaves it off.
-            var links = new Dictionary<string, string?>(StringComparer.Ordinal);
-            using var budget = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            budget.CancelAfter(ComponentSourceLimits.ListingBudget);
-            await AddLinksAsync(ns, links, budget.Token, ct).ConfigureAwait(false);
-            var item = ToItem(message, links.GetValueOrDefault($"{m.Groups["a"].Value}/{m.Groups["q"].Value}"));
+            var item = ToItem(message, QueueLink(confirmed.Queue!));
             return Result.Success<FailedItemDetail?>(new FailedItemDetail(item, "Moved to the poison queue after too many failed attempts to process it", Cause(message), message.InsertedUtc, null));
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
-            throw;
+            return Result.Failure<FailedItemDetail?>(Error.ExternalService("Azure.StorageQueues.ReadTimedOut", "Reading Storage Queues took too long."));
         }
 #pragma warning disable CA1031
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
             return Result.Failure<FailedItemDetail?>(Fail(ex));
         }
 #pragma warning restore CA1031
     }
 
+    // The most poison queues looked through to confirm one. Far above what one identity's subscriptions hold in practice.
+    private const int MaxQueuesToConfirm = 500;
+
+    private sealed record Confirmed(PoisonQueue? Queue, Error? Error);
+
     /// <summary>
-    /// A listing of one queue still links to it in the portal. Only a full discovery learns the account's resource id, so it is asked here;
-    /// if that fails the rows simply have no link, the messages are still shown.
+    /// The poison queue, when it is one this connection's own discovery finds; otherwise why it is refused. A place or item id comes from
+    /// the caller, and a well-formed one can name <b>any</b> storage account: peeking it would send this connection's Entra token to an
+    /// account that has nothing to do with it. So nothing is read from an account until discovery has found it. A queue that cannot be
+    /// confirmed (a subscription that did not answer, a list that was cut short) is refused too.
     /// </summary>
-    private async Task AddLinksAsync(Namespace ns, Dictionary<string, string?> links, CancellationToken budget, CancellationToken caller)
+    private async Task<Confirmed> ConfirmAsync(Namespace ns, string account, string queue, CancellationToken budget, CancellationToken caller)
     {
-        try
+        var found = await FindQueuesAsync(ns, MaxQueuesToConfirm, budget, caller).ConfigureAwait(false);
+
+        // A caller who has gone away is passed on as a cancellation, never reported as a queue that could not be confirmed.
+        caller.ThrowIfCancellationRequested();
+        if (found.Error is not null)
         {
-            var found = await FindQueuesAsync(ns, ComponentSourceLimits.MaxPlaces, budget, caller).ConfigureAwait(false);
-            foreach (var q in found.Items)
-            {
-                links[$"{q.Account}/{q.Queue}"] = QueueLink(q);
-            }
+            return new Confirmed(null, found.Error);
         }
-        catch (OperationCanceledException) when (!caller.IsCancellationRequested)
+
+        var match = found.Items.FirstOrDefault(q => string.Equals(q.Account, account, StringComparison.Ordinal) && string.Equals(q.Queue, queue, StringComparison.Ordinal));
+        if (match is not null)
         {
-            // Only this read's own time budget ran out: show the messages without a link.
+            return new Confirmed(match, null);
         }
-#pragma warning disable CA1031
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            // A link is a convenience. Never fail the listing for it.
-        }
-#pragma warning restore CA1031
+
+        return new Confirmed(null, found.Incomplete || found.More
+            ? Error.ExternalService("Azure.StorageQueues.QueueNotConfirmed", "ServiceHub could not confirm that this poison queue belongs to the connection, so it was not read.")
+            : Error.Validation("Azure.StorageQueues.NotADiscoveredQueue", "This connection cannot see a poison queue by that name, so it was not read."));
     }
 
     private sealed record Found(IReadOnlyList<PoisonQueue> Items, bool More, bool Incomplete, Error? Error);

@@ -91,6 +91,35 @@ public sealed class StorageQueuesSourceTests : ComponentSourceConformance
         _azure.Calls.Count.Should().Be(before);
     }
 
+    [Theory]
+    [InlineData("someoneelse", Queue)]
+    [InlineData(Account, "other-poison")]
+    public async Task A_well_formed_queue_this_connection_never_found_is_not_read_so_its_token_goes_nowhere_new(string account, string queue)
+    {
+        ArrangeFailures(1);
+
+        var list = await _source.ListFailedAsync(_ns, $"queue://{account}/{queue}", default);
+        var item = await _source.GetFailedAsync(_ns, $"queue://{account}/{queue}/{Id(0)}", default);
+
+        list.Error.Code.Should().Be("Azure.StorageQueues.NotADiscoveredQueue");
+        item.Error.Code.Should().Be("Azure.StorageQueues.NotADiscoveredQueue");
+        CloudCalls.Should().NotContain("ListMessages");
+    }
+
+    [Fact]
+    public async Task A_queue_that_cannot_be_confirmed_because_a_subscription_did_not_answer_is_not_read()
+    {
+        ArrangeFailures(1);
+        const string Broken = "22222222-2222-2222-2222-222222222222";
+        _azure.Subscriptions = [Sub, Broken];
+        _azure.ThrowForSubscription = Broken;
+
+        var item = await _source.GetFailedAsync(_ns, $"queue://someoneelse/{Queue}/{Id(0)}", default);
+
+        item.Error.Code.Should().Be("Azure.StorageQueues.QueueNotConfirmed");
+        CloudCalls.Should().NotContain("ListMessages");
+    }
+
     [Fact]
     public async Task A_listed_message_names_no_text_and_offers_no_copy_or_second_place_to_retry()
     {
@@ -115,10 +144,10 @@ public sealed class StorageQueuesSourceTests : ComponentSourceConformance
     }
 
     [Fact]
-    public async Task A_listing_by_queue_name_still_shows_the_messages_when_the_link_cannot_be_found()
+    public async Task A_listing_by_queue_name_still_shows_the_messages_when_the_account_has_no_portal_address()
     {
         ArrangeFailures(2);
-        _azure.Queues[Sub] = [];
+        _azure.Queues[Sub] = [new PoisonQueue(Account, Queue, null)];
 
         var items = (await _source.ListFailedAsync(_ns, Place, default)).Value.Items;
 
@@ -182,6 +211,8 @@ public sealed class StorageQueuesSourceTests : ComponentSourceConformance
 
         public Exception? ThrowOnMessages { get; set; }
 
+        public string? ThrowForSubscription { get; set; }
+
         public bool HonourCancellation { get; set; }
 
         public Task<Listing<string>> ListSubscriptionsAsync(Namespace ns, CancellationToken ct) =>
@@ -190,6 +221,11 @@ public sealed class StorageQueuesSourceTests : ComponentSourceConformance
         public Task<Listing<PoisonQueue>> ListPoisonQueuesAsync(Namespace ns, string subscriptionId, int max, CancellationToken ct) =>
             Run("ListPoisonQueues", ct, () =>
             {
+                if (subscriptionId == ThrowForSubscription)
+                {
+                    throw new AzureRestException(HttpStatusCode.ServiceUnavailable, "no answer");
+                }
+
                 var all = Queues.TryGetValue(subscriptionId, out var q) ? q : [];
                 return new Listing<PoisonQueue>([.. all.Take(max)], all.Count > max);
             });

@@ -19,7 +19,7 @@ export const labels: Readonly<Record<string, ColumnHelp>> = {
   'Message@ledger': h('Message', 'The message’s own ID, as the cloud knows it (shortened — hover for the whole thing). It is how you recognise the same message across the ledger, the cloud’s console and your own logs.'),
   'Entity': h('Entity', 'The queue, or the topic subscription, the message is stuck in. A topic itself holds nothing: its subscriptions do, so a subscription is shown as “topic / subscription”.'),
   'Component': h('Component', 'The kind of messaging service this belongs to, such as Service Bus, SQS or Pub/Sub, followed by the name of your connection to it.'),
-  'Connection': h('Connection', 'The connection you gave ServiceHub to this cloud account or namespace. One connection can cover several components (an AWS connection covers both SQS and SNS).'),
+  'Connection': h('Connection', 'The connection you gave ServiceHub to this cloud account or namespace. One connection can cover several components (an AWS connection covers both SQS and SNS). An AWS region or Google Cloud project shows under the name.'),
   'Cloud': h('Cloud', 'Which cloud this row is on. ServiceHub never adds numbers together across clouds, because each cloud counts in its own way.'),
   'Type': h('Type', 'What kind of place this is: a queue, or a subscription under a topic.'),
   'Type@attention': h('Type', 'Why a person is needed. An Approval is a replay the Agent prepared and is holding until you say yes or no. A Hand-off is something ServiceHub stopped on and will not retry by itself.'),

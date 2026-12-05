@@ -428,6 +428,8 @@ public sealed class RulesApiTests : IDisposable
         // Different conditions, or the same ones on another cloud, are a different rule.
         await Send(host.Client, "/api/v1/rules", new { provider = "azure", name = "Timeouts", reason = "Timeout", entityName = "payments" }, HttpStatusCode.Created);
         await Send(host.Client, "/api/v1/rules", new { provider = "aws", name = "Timeouts", reason = "Timeout", entityName = "orders" }, HttpStatusCode.Created);
-        (await ListRules(host.Client)).GetArrayLength().Should().Be(2);
+        (await ListRules(host.Client)).GetArrayLength().Should().Be(2, "ListRules asks for Azure's rules only: orders and payments");
+        var aws = JsonDocument.Parse(await host.Client.GetStringAsync("/api/v1/rules?provider=aws")).RootElement;
+        aws.GetArrayLength().Should().Be(1, "the same conditions on another cloud are their own rule, three in all");
     }
 }

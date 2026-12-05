@@ -21,7 +21,7 @@ import { RunsConnections } from './RunsComponentPage'
 const td = 'py-3 align-top text-sm'
 const tone = { bad: 'bg-red-50 text-red-700', warn: 'bg-amber-50 text-amber-800', ok: 'bg-green-50 text-green-800' } as const
 
-/** Where a connection lives, from what is stored: an AWS region or a Google project. Azure stores neither, so it has no such column. */
+/** Where a connection lives, from what is stored: an AWS region or a Google project, shown under its name. Azure stores neither. */
 const placeOf = (ns: Namespace | undefined) => ns?.awsRegion ?? ns?.gcpProjectId ?? null
 
 /**
@@ -55,7 +55,6 @@ function List({ cloud, componentKey }: { cloud: CloudKind; componentKey: string 
 
   const cloudName = cloudLabel[cloud]
   const placeById = new Map((namespaces.data ?? []).map((n) => [n.id, placeOf(n)]))
-  const showPlace = mine.some((c) => placeById.get(c.namespaceId))
   const anyReadOnly = mine.some((c) => !c.canSend)
   const now = new Date()
   const connect = `${nextHref(nextEntry('connect'), {}, pathname)}&component=${encodeURIComponent(componentKey)}`
@@ -101,13 +100,12 @@ function List({ cloud, componentKey }: { cloud: CloudKind; componentKey: string 
           <p className="border-t border-[var(--color-border)] px-4 py-6 text-sm text-[var(--color-text-muted)]">No {row.name} connection is connected yet. Use <strong>Connect a {row.name} connection</strong> to add one.</p>
         ) : (
           <div className="overflow-x-auto">
-            {/* Ten columns: at the usual padding it scrolled a few pixels sideways at 1280 on real connection names. */}
+            {/* It must fit at 1280 with wider fonts than a Mac’s: region or project sits under the name instead of in a column of its own (CI, 2026-12-05). */}
             <table className="w-full border-t border-[var(--color-border)] [&_td]:px-2 [&_th]:px-2">
               <caption className="sr-only">{row.name} connections on {cloudName}</caption>
               <thead>
                 <tr>
                   <Th>Connection</Th>
-                  {showPlace && <Th>Region / project</Th>}
                   <Th>Environment</Th>
                   <Th>Connection status</Th>
                   <Th>Status</Th>
@@ -123,8 +121,10 @@ function List({ cloud, componentKey }: { cloud: CloudKind; componentKey: string 
                   const status = statusWords(c)
                   return (
                     <tr key={c.namespaceId} className="border-t border-[var(--color-border)]">
-                      <th scope="row" className={`${td} text-left font-semibold`}>{c.name}</th>
-                      {showPlace && <td className={td}>{placeById.get(c.namespaceId) ?? '—'}</td>}
+                      <th scope="row" className={`${td} text-left font-semibold`}>
+                        {c.name}
+                        {placeById.get(c.namespaceId) && <span className="block text-xs font-normal text-[var(--color-text-muted)]">{placeById.get(c.namespaceId)}</span>}
+                      </th>
                       <td className={`${td} capitalize`}>{c.environment}</td>
                       <td className={td}>
                         {c.reachable
