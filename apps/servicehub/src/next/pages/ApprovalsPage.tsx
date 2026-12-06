@@ -150,7 +150,7 @@ export default function ApprovalsPage() {
                           <td data-label="Component" className={`${td} ${wrap}`}>{nameOf(i.componentKey)}{i.namespaceName && <span className="block text-xs text-[var(--color-text-muted)]">{i.namespaceName}</span>}</td>
                           <td data-label="Entity" className={`${td} ${wrap}`}>{i.entity ?? '—'}</td>
                           <td data-label="Reason" className={`${td} ${wrap}`}>{i.deadLetterReason ? camelBreaks(i.deadLetterReason) : '—'}</td>
-                          <td data-label="Why the Agent asked" className={`${td} max-w-md`}>
+                          <td data-label="Why the Agent asked" className={`${td} ${wrap} max-w-md`}>
                             {i.reason}
                             {i.ruleName && (
                               <span className={`block text-xs ${isOrphaned(i) ? 'font-semibold text-amber-800' : 'text-[var(--color-text-muted)]'}`}>
