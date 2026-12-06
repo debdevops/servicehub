@@ -27,6 +27,8 @@ export interface PendingWorkItem {
   readonly type?: 'approval' | 'handOff' | null
   /** The stop reason's family (`policyBlocked`, `unverified`…), looked up from `reasonCode`; null when unknown. */
   readonly family?: string | null
+  /** True when the rule that prepared this approval has since been deleted; the approval still waits for a person. Absent otherwise. */
+  readonly ruleDeleted?: boolean | null
 }
 
 export interface PendingWorkPage {

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -198,5 +198,25 @@ describe('Auto Replay page', () => {
     expect(await screen.findByText(/A rule for this failure already exists/)).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(screen.queryByRole('form', { name: 'New rule' })).not.toBeInTheDocument()
+  })
+
+  it('lets the person clear a failure a link preselected, without the link putting it back', async () => {
+    // PR #210 review: clearing "Based on" set the source to null and the deep-link effect restored it at once.
+    vi.mocked(rulesApi.fetchRules).mockResolvedValue([])
+    vi.mocked(rulesApi.fetchRuleSources).mockResolvedValue([{ signatureHash: 'h', reason: 'Timeout', entityName: 'payments-dlq', messages: 3, exampleError: null }])
+    vi.mocked(rulesApi.testRule).mockResolvedValue({ days: 7, matched: 0, stillWaiting: 0, wouldRun: 0, heldBack: 0, holds: [] })
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MemoryRouter initialEntries={['/?panel=rules&rule=h']}><AutoReplayPage provider="azure" onClose={() => {}} /></MemoryRouter>
+      </QueryClientProvider>,
+    )
+
+    const basedOn = await screen.findByRole('button', { name: 'Based on' })
+    await waitFor(() => expect(basedOn).toHaveTextContent('Timeout · payments-dlq'))
+    expect(screen.getByText(/Replay a message when/)).toBeInTheDocument()
+    await userEvent.click(basedOn)
+    await userEvent.click(screen.getByRole('option', { name: 'Choose a failure…' }))
+    await waitFor(() => expect(basedOn).toHaveTextContent('Choose a failure…'))
+    expect(screen.queryByText(/Replay a message when/)).not.toBeInTheDocument()
   })
 })

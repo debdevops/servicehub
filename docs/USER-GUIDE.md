@@ -2,7 +2,7 @@
 
 > **Who this is for:** someone who has never used ServiceHub, and may be new to message queues too. Every word is explained the first time it appears.
 > **Time:** 15 minutes, and you need no cloud account: the built-in demo has made-up data.
-> **Version:** 5.0.0.
+> **Version:** 5.0.1.
 
 ## 1. The problem, in plain words
 

@@ -1,8 +1,10 @@
 import { lazy, Suspense } from 'react'
-import { Navigate, useLocation, useParams, type RouteObject } from 'react-router-dom'
+import { Navigate, type RouteObject } from 'react-router-dom'
 import { RouteError } from '../components/RouteError'
 import { NotFoundPage } from '../pages/NotFoundPage'
-import { NEXT_HOME, nextEntry, nextHref, nextPages, type NextPage } from './nav/navigation'
+import { FirstScreen, FromNext } from './legacyRedirects'
+import { toolHref as tool } from './nav/legacyTarget'
+import { NEXT_HOME, nextEntry, nextPages, type NextPage } from './nav/navigation'
 import { NextPlaceholderPage } from './pages/NextPlaceholderPage'
 
 // Each built page is its own chunk, as is usual.
@@ -67,41 +69,6 @@ function pageFor(entry: NextPage) {
   }
 }
 
-const clouds = ['azure', 'aws', 'gcp']
-const tool = (id: string, cloud = 'all') => nextHref(nextEntry(id), { cloud })
-
-/**
- * Where an old address on the first screen went. Old addresses kept their tabs and panels in the query of `/` (`/?tab=dlq&provider=aws`,
- * `/?panel=rules`); each is a page now. Null when the query names none of them: then this is simply the first screen.
- */
-export function legacyTarget(search: string): string | null {
-  const query = new URLSearchParams(search)
-  const provider = query.get('provider')?.toLowerCase() ?? ''
-  const cloud = clouds.includes(provider) ? provider : 'all'
-  const tab = query.get('tab')
-  if (tab === 'dlq') return cloud === 'all' ? NEXT_HOME : nextHref(nextEntry('home'), { cloud })
-  if (tab === 'active') return tool('active', cloud)
-  if (tab === 'replayed') return tool('replays', cloud)
-  const panel = query.get('panel')
-  if (panel === 'rules') return tool('rules', cloud)
-  if (panel === 'approvals') return tool('approvals', cloud)
-  return null
-}
-
-/** The first screen, or the page an old bookmark of it now means. A bookmark must never 404 (I1). */
-function FirstScreen() {
-  const { search } = useLocation()
-  const target = legacyTarget(search)
-  return target ? <Navigate to={target} replace /> : pageFor(nextEntry('home-all') as NextPage)
-}
-
-/** `/next/…` was this layout's address until the cutover; the same page is now one level up. */
-function FromNext() {
-  const rest = useParams()['*'] ?? ''
-  const { search } = useLocation()
-  return <Navigate to={`/${rest}${search}`} replace />
-}
-
 /**
  * The route table, derived from the navigation array and mounted at the root. Nothing is listed twice;
  * `tests/web/unit/next/navigation.test.ts` asserts the two stay in step.
@@ -115,7 +82,7 @@ export const nextRoute: RouteObject = {
   errorElement: <RouteError />,
   children: [
     ...nextPages.map((entry) => ({
-      ...(entry.path === '' ? { index: true as const, element: <FirstScreen /> } : { path: entry.path, element: pageFor(entry) }),
+      ...(entry.path === '' ? { index: true as const, element: <FirstScreen home={pageFor(nextEntry('home-all') as NextPage)} /> } : { path: entry.path, element: pageFor(entry) }),
     })),
     { id: 'legacy:advanced', path: 'advanced', element: <Navigate to={NEXT_HOME} replace /> },
     { id: 'legacy:advanced/ledger', path: 'advanced/ledger', element: <Navigate to={tool('ledger')} replace /> },

@@ -25,6 +25,7 @@ public sealed class AgentWatchdog : BackgroundService
     private readonly ILogger<AgentWatchdog> _logger;
     private readonly TimeProvider _time;
     private readonly HashSet<string> _raised = new(StringComparer.Ordinal);
+    private DateTimeOffset? _lastCheck;
 
     /// <summary>Creates it.</summary>
     public AgentWatchdog(IAgentRegistry registry, IServiceScopeFactory scopes, ILogger<AgentWatchdog> logger, TimeProvider? time = null)
@@ -70,6 +71,19 @@ public sealed class AgentWatchdog : BackgroundService
     internal async Task CheckAsync(CancellationToken ct)
     {
         var now = _time.GetUtcNow();
+
+        // A laptop that slept (or a process that was suspended) makes every agent look late the moment it wakes, though none
+        // of them missed work it could have done. This loop is suspended with them, so a gap far longer than its own interval
+        // means "we were asleep": give the agents one interval to run before judging them. A genuinely stuck agent is still
+        // raised on the next check; only the false alarm at the instant of waking is skipped.
+        var resumed = _lastCheck is { } previous && now - previous > Interval * 3;
+        _lastCheck = now;
+        if (resumed)
+        {
+            _logger.LogInformation("The agent watchdog woke after a long pause (the machine or process was suspended); judging agents on its next check");
+            return;
+        }
+
         foreach (var agent in _registry.All())
         {
             var id = agent.Descriptor.Id;

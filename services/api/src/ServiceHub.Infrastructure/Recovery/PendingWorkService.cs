@@ -110,12 +110,13 @@ public sealed class PendingWorkService : IPendingWorkService
             }
 
             var ruleId = r.op.SourceRuleId!.Value;
+            var ruleDeleted = !ruleNames.ContainsKey(ruleId);
             items.Add(new PendingWorkItem(
                 "approval", r.entry.Id.ToString(), r.entry.Id, null, r.entry.DlqMessageId, r.entry.NamespaceId, r.entry.NamespaceNameSnapshot,
                 r.entry.ProviderSnapshot?.ToString().ToLowerInvariant(), r.entry.EnvironmentSnapshot?.ToString().ToLowerInvariant(),
-                r.entry.EntityNameSnapshot ?? r.entry.TargetEntity, r.DeadLetterReason, ruleId, ruleNames.GetValueOrDefault(ruleId) ?? $"Rule {ruleId}",
+                r.entry.EntityNameSnapshot ?? r.entry.TargetEntity, r.DeadLetterReason, ruleId, ruleNames.GetValueOrDefault(ruleId) ?? $"Rule {ruleId} (deleted)",
                 code, EscalationReasons.Describe(code), r.entry.BegunAt,
-                ComponentOf(r.entry.ProviderSnapshot, r.EntityType), "approval", FamilyOf(code)));
+                ComponentOf(r.entry.ProviderSnapshot, r.EntityType), "approval", FamilyOf(code), ruleDeleted ? true : null));
         }
 
         // An attempt with no answer: ServiceHub stopped, or lost contact with the cloud, before it could record whether the message was

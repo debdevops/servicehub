@@ -133,4 +133,40 @@ public sealed class EscalationTests : IAsyncLifetime
         (await new PendingWorkService(NewDb(), registry).ListAsync(new PendingWorkScope("owner1", null), 10, default)).Total.Should().Be(0);
     }
 
+    [Fact]
+    public async Task A_wake_from_sleep_is_not_announced_as_a_stalled_agent_but_a_stuck_one_still_is_on_the_next_check()
+    {
+        var clock = new Microsoft.Extensions.Time.Testing.FakeTimeProvider(DateTimeOffset.UtcNow);
+        var registry = new AgentRegistry([new StuckAgent()]);
+        registry.RecordSuccess("stuck", AgentCycleResult.Idle(), clock.GetUtcNow());
+
+        var bus = new RecordingBus();
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddDbContext<ServiceHubDbContext>(o => o.UseSqlite(_connection));
+        services.AddSingleton<IPlatformEventBus>(bus);
+        services.AddScoped<IRecoveryLedger>(sp => new RecoveryLedgerService(sp.GetRequiredService<ServiceHubDbContext>()));
+        services.AddScoped<EscalationRecorder>();
+        services.AddScoped<INamespaceRepository, NamespaceRepository>();
+        await using var provider = services.BuildServiceProvider();
+        await using (var db = NewDb())
+        {
+            await SeedAsync(db);
+            db.Namespaces.Add(Namespace.Create("orders-dev", "Endpoint=sb://x.servicebus.windows.net/;SharedAccessKeyName=a;SharedAccessKey=b=", ownerId: "owner1").Value);
+            await db.SaveChangesAsync();
+        }
+
+        var watchdog = new AgentWatchdog(registry, provider.GetRequiredService<IServiceScopeFactory>(), NullLogger<AgentWatchdog>.Instance, clock);
+        await watchdog.CheckAsync(default); // healthy baseline
+
+        clock.Advance(TimeSpan.FromMinutes(10)); // the machine slept; on waking every agent looks ten minutes late
+        await watchdog.CheckAsync(default);
+        bus.Published.Should().BeEmpty("waking up is not an agent failure");
+
+        clock.Advance(TimeSpan.FromSeconds(30)); // the agent still has not run: now it is genuinely stuck
+        await watchdog.CheckAsync(default);
+        bus.Published.Should().ContainSingle().Which.Payload.Should().BeOfType<EscalationRaisedPayload>()
+            .Which.ReasonCode.Should().Be(EscalationReasons.AgentStale);
+    }
+
 }

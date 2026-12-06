@@ -29,6 +29,7 @@ const wrap = '[overflow-wrap:anywhere]'
 const MAX_REVIEW = 100
 
 const isApproval = (i: PendingWorkItem) => i.kind === 'approval'
+const isOrphaned = (i: PendingWorkItem) => i.ruleDeleted === true
 
 /**
  * Pending approvals (build-plan unit E2; design `p07-pending-approvals`): the replays the Agent prepared and is holding until a person
@@ -46,10 +47,16 @@ export default function ApprovalsPage() {
   const isManual = useManualApproval()
   const ownerOf = useOwnerWords()
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set())
+  const [onlyOrphaned, setOnlyOrphaned] = useState(false)
 
   const rows = coverage.data?.rows ?? []
   const nameOf = (key: string | null | undefined) => rows.find((r) => r.componentKey === key)?.name ?? '—'
-  const items = (pending.data?.items ?? []).filter(isApproval)
+  const allApprovals = (pending.data?.items ?? []).filter(isApproval)
+  // Approvals a since-deleted rule prepared still wait for a person (deleting a rule answers nothing). The owner can list just those and
+  // answer them through the same Review dialog, one recorded decision per item; nothing here approves or declines in bulk by itself.
+  const orphaned = allApprovals.filter(isOrphaned).length
+  // The filter stays on even when a refresh leaves nothing under it, so the list does not silently widen back to everything.
+  const items = onlyOrphaned ? allApprovals.filter(isOrphaned) : allApprovals
   const { items: shown, pager } = usePagedList(items)
   const now = new Date()
 
@@ -92,6 +99,23 @@ export default function ApprovalsPage() {
               Showing the first {items.length.toLocaleString('en-US')} of {pendingTotals(pending.data).approvals.toLocaleString('en-US')} waiting. Answer some and the rest appear.
             </p>
           )}
+          {(orphaned > 0 || onlyOrphaned) && (
+            <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+              {orphaned > 0 ? (
+                <span>
+                  <b>{orphaned.toLocaleString('en-US')} {orphaned === 1 ? 'approval was' : 'approvals were'} prepared by a rule that has since been deleted.</b>{' '}
+                  {orphaned === 1 ? 'It still waits' : 'They still wait'} for a person: deleting a rule does not approve, decline or hide what it prepared.
+                </span>
+              ) : (
+                <span><b>No approval from a deleted rule is waiting any more.</b> Untick “Show only these” to see everything else that waits.</span>
+              )}
+              <label className="flex items-center gap-2 font-semibold">
+                <input type="checkbox" className="h-4 w-4" checked={onlyOrphaned}
+                  onChange={() => { setOnlyOrphaned((v) => !v); setTicked(new Set()) }} />
+                Show only these
+              </label>
+            </div>
+          )}
           <section aria-labelledby="waiting-title" className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]">
             <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-4">
               <h2 id="waiting-title" className="text-base font-semibold">Waiting for approval ({items.length})<Tip label="section:Waiting for approval" /></h2>
@@ -100,7 +124,7 @@ export default function ApprovalsPage() {
                 : <Link to={reviewSelected} className="rounded-lg bg-[var(--color-primary-600)] px-3.5 py-2 text-sm font-semibold text-white">Review {chosen.length} selected…</Link>)}
             </div>
             {items.length === 0 ? (
-              <p className="px-4 py-6 text-sm text-[var(--color-text-muted)]">Nothing is waiting for approval right now.</p>
+              <p className="px-4 py-6 text-sm text-[var(--color-text-muted)]">{onlyOrphaned ? 'No approval from a deleted rule is waiting right now.' : 'Nothing is waiting for approval right now.'}</p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="stack-table w-full">
@@ -131,7 +155,14 @@ export default function ApprovalsPage() {
                           <td data-label="Component" className={`${td} ${wrap}`}>{nameOf(i.componentKey)}{i.namespaceName && <span className="block text-xs text-[var(--color-text-muted)]">{i.namespaceName}</span>}</td>
                           <td data-label="Entity" className={`${td} ${wrap}`}>{i.entity ?? '—'}</td>
                           <td data-label="Reason" className={`${td} ${wrap}`}>{i.deadLetterReason ? camelBreaks(i.deadLetterReason) : '—'}</td>
-                          <td data-label="Why the Agent asked" className={`${td} max-w-md`}>{i.reason}</td>
+                          <td data-label="Why the Agent asked" className={`${td} ${wrap} max-w-md`}>
+                            {i.reason}
+                            {i.ruleName && (
+                              <span className={`block text-xs ${isOrphaned(i) ? 'font-semibold text-amber-800' : 'text-[var(--color-text-muted)]'}`}>
+                                {isOrphaned(i) ? `From ${i.ruleName}: the rule no longer exists` : `From rule “${i.ruleName}”`}
+                              </span>
+                            )}
+                          </td>
                           <td data-label="Waiting" className={td}>{formatAge(i.since, now)}</td>
                           <td data-label="Owner" className={`${td} ${wrap}`}>{ownerOf(i.namespaceId)}</td>
                           <td className={td}>

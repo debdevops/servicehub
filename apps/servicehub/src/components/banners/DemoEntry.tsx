@@ -30,10 +30,10 @@ export function DemoEntry() {
 }
 
 /** Where leaving the demo lands: the real app at the site root (the router's `/demo` basename is not involved), or the repository on the public demo page. */
-export const exitDemoHref = DEMO_ONLY ? REPOSITORY : at('/')
+const exitDemoHref = DEMO_ONLY ? REPOSITORY : at('/')
 
 /** Ends demo mode for this browser session, then follows the link to the real ServiceHub. Plain click only, so open-in-new-tab still works. */
-export function exitDemo(e: { preventDefault(): void; metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; button: number }): void {
+function exitDemo(e: { preventDefault(): void; metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; button: number }): void {
   if (DEMO_ONLY || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return
   e.preventDefault()
   leaveDemo()

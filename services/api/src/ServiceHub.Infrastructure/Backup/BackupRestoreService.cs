@@ -173,7 +173,7 @@ public sealed class BackupRestoreService : IBackupRestore
             var unknown = applied?.Where(m => !known.Contains(m)).ToList();
             var schemaOk = applied is { Count: > 0 } && unknown is { Count: 0 };
             checks.Add(new("Its schema is one this version knows", schemaOk,
-                applied is null or { Count: 0 } ? "It holds no ServiceHub schema history — it is not a database ServiceHub 5.0.0 can open."
+                applied is null or { Count: 0 } ? "It holds no ServiceHub schema history — it is not a database ServiceHub 5.0.1 can open."
                 : schemaOk ? $"{applied.Count} of this build's {known.Count} schema steps; any missing ones are applied at start."
                 : $"It was made by a newer ServiceHub ({string.Join(", ", unknown!)}). Restore it with that version or later."));
             if (!schemaOk) return Done();
