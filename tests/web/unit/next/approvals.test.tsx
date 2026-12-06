@@ -135,6 +135,31 @@ describe('Pending approvals (unit E2)', () => {
     expect(pendingApi.approvePending).not.toHaveBeenCalled()
   })
 
+  it('keeps "Show only these" on when a refresh removes the last deleted-rule approval, rather than widening to everything', async () => {
+    // PR #210 review: the filter silently fell back to all approvals and its checkbox disappeared.
+    vi.mocked(pendingApi.fetchPendingWork).mockResolvedValue(page([
+      approval({ id: 'a1', entryId: 'a1', dlqMessageId: 41, ruleId: 3, ruleName: 'Retry timeouts' }),
+      approval({ id: 'a2', entryId: 'a2', dlqMessageId: 43, ruleId: 7, ruleName: 'Rule 7 (deleted)', ruleDeleted: true }),
+    ]))
+    const user = userEvent.setup()
+    open('/azure/approvals')
+    await user.click(await screen.findByLabelText('Show only these'))
+    expect(screen.getByRole('heading', { name: 'Waiting for approval (1)' })).toBeInTheDocument()
+
+    vi.mocked(pendingApi.fetchPendingWork).mockResolvedValue(page([
+      approval({ id: 'a1', entryId: 'a1', dlqMessageId: 41, ruleId: 3, ruleName: 'Retry timeouts' }),
+    ]))
+    await user.click(screen.getByRole('button', { name: /refresh/i }))
+    expect(await screen.findByText('No approval from a deleted rule is waiting right now.')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Waiting for approval (0)' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Show only these')).toBeChecked()
+    expect(screen.queryByText('#41')).not.toBeInTheDocument()
+
+    await user.click(screen.getByLabelText('Show only these'))
+    expect(screen.getByText('#41')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Show only these')).not.toBeInTheDocument()
+  })
+
   it('shows no deleted-rule notice when every rule still exists', async () => {
     open('/azure/approvals')
     await screen.findByRole('heading', { name: 'Waiting for approval (2)' })

@@ -55,7 +55,8 @@ export default function ApprovalsPage() {
   // Approvals a since-deleted rule prepared still wait for a person (deleting a rule answers nothing). The owner can list just those and
   // answer them through the same Review dialog, one recorded decision per item; nothing here approves or declines in bulk by itself.
   const orphaned = allApprovals.filter(isOrphaned).length
-  const items = onlyOrphaned && orphaned > 0 ? allApprovals.filter(isOrphaned) : allApprovals
+  // The filter stays on even when a refresh leaves nothing under it, so the list does not silently widen back to everything.
+  const items = onlyOrphaned ? allApprovals.filter(isOrphaned) : allApprovals
   const { items: shown, pager } = usePagedList(items)
   const now = new Date()
 
@@ -98,12 +99,16 @@ export default function ApprovalsPage() {
               Showing the first {items.length.toLocaleString('en-US')} of {pendingTotals(pending.data).approvals.toLocaleString('en-US')} waiting. Answer some and the rest appear.
             </p>
           )}
-          {orphaned > 0 && (
+          {(orphaned > 0 || onlyOrphaned) && (
             <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-              <span>
-                <b>{orphaned.toLocaleString('en-US')} {orphaned === 1 ? 'approval was' : 'approvals were'} prepared by a rule that has since been deleted.</b>{' '}
-                {orphaned === 1 ? 'It still waits' : 'They still wait'} for a person: deleting a rule does not approve, decline or hide what it prepared.
-              </span>
+              {orphaned > 0 ? (
+                <span>
+                  <b>{orphaned.toLocaleString('en-US')} {orphaned === 1 ? 'approval was' : 'approvals were'} prepared by a rule that has since been deleted.</b>{' '}
+                  {orphaned === 1 ? 'It still waits' : 'They still wait'} for a person: deleting a rule does not approve, decline or hide what it prepared.
+                </span>
+              ) : (
+                <span><b>No approval from a deleted rule is waiting any more.</b> Untick “Show only these” to see everything else that waits.</span>
+              )}
               <label className="flex items-center gap-2 font-semibold">
                 <input type="checkbox" className="h-4 w-4" checked={onlyOrphaned}
                   onChange={() => { setOnlyOrphaned((v) => !v); setTicked(new Set()) }} />
@@ -119,7 +124,7 @@ export default function ApprovalsPage() {
                 : <Link to={reviewSelected} className="rounded-lg bg-[var(--color-primary-600)] px-3.5 py-2 text-sm font-semibold text-white">Review {chosen.length} selected…</Link>)}
             </div>
             {items.length === 0 ? (
-              <p className="px-4 py-6 text-sm text-[var(--color-text-muted)]">Nothing is waiting for approval right now.</p>
+              <p className="px-4 py-6 text-sm text-[var(--color-text-muted)]">{onlyOrphaned ? 'No approval from a deleted rule is waiting right now.' : 'Nothing is waiting for approval right now.'}</p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="stack-table w-full">

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useMe } from '../../hooks/useIdentity'
 import { permission } from '../../lib/permissions'
 import { NotAllowed } from '../ui/NotAllowed'
@@ -484,13 +484,16 @@ export function NewRule({ provider, onDone }: { provider: CloudProvider; onDone:
   }
   const pick = (hash: string) => choose(sources.data?.find((x) => x.signatureHash === hash) ?? null)
 
-  // A deep link (?rule=<hash>) preselects its source once, as soon as the sources load.
+  // A deep link (?rule=<hash>) preselects its source once, as soon as the sources load. Remembering which link was applied lets the
+  // person clear the choice afterwards without the effect putting it straight back.
+  const applied = useRef<string | null>(null)
   useEffect(() => {
-    if (!wanted || source || !sources.data) return
+    if (!wanted || applied.current === wanted || !sources.data) return
+    applied.current = wanted
     const s = sources.data.find((x) => x.signatureHash === wanted) ?? null
     setSource(s)
     if (s) setName(`${s.reason} in ${s.entityName}`)
-  }, [wanted, source, sources.data])
+  }, [wanted, sources.data])
 
   const condition = source ? { provider, reason: source.reason, entityName: source.entityName, signatureHash: source.signatureHash } : null
   const test = useQuery({

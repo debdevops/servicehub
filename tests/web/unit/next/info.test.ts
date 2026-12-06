@@ -15,7 +15,11 @@ const sources = files(SRC).map((f) => ({ f: f.replace(SRC, 'next'), text: readFi
 function used(): { f: string; label: string; context?: string }[] {
   const out: { f: string; label: string; context?: string }[] = []
   for (const { f, text } of sources) {
-    for (const m of text.matchAll(/<Th(?:\s+context="([^"]+)")?(?:\s+className=\{[^}]*\})?>([^<{}]+)<\/Th>/g)) out.push({ f, label: m[2], context: m[1] })
+    // Attributes in any order: capture them whole, then read `context` out of them.
+    for (const m of text.matchAll(/<Th\b((?:\s+[\w-]+(?:=(?:"[^"]*"|\{[^}]*\}))?)*)\s*>([^<{}]+)<\/Th>/g)) {
+      if (/\blabel=/.test(m[1])) continue // counted by the `label=` matcher below
+      out.push({ f, label: m[2].trim(), context: /\bcontext="([^"]+)"/.exec(m[1])?.[1] })
+    }
     // A tile's title is drawn with its (i) under context "tile" (Tiles.tsx), so every literal title needs an entry too.
     for (const m of text.matchAll(/<Tile\b[^>]*?\btitle="([^"]+)"/g)) out.push({ f, label: m[1], context: 'tile' })
     for (const m of text.matchAll(/<(?:Tip|Labelled|Th)\b([^>]*?)\blabel="([^"]+)"([^>]*)>/g)) {
