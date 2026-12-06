@@ -6,7 +6,7 @@ abstract: >-
   Google Pub/Sub: see why messages failed, replay them after a preview, and
   check whether the fix held.
 type: software
-version: 5.0.0
+version: 5.0.1
 license: MIT
 repository-code: "https://github.com/debdevops/servicehub"
 url: "https://debdevops.github.io/servicehub/"

@@ -15,7 +15,9 @@ const sources = files(SRC).map((f) => ({ f: f.replace(SRC, 'next'), text: readFi
 function used(): { f: string; label: string; context?: string }[] {
   const out: { f: string; label: string; context?: string }[] = []
   for (const { f, text } of sources) {
-    for (const m of text.matchAll(/<Th(?:\s+context="([^"]+)")?>([^<{}]+)<\/Th>/g)) out.push({ f, label: m[2], context: m[1] })
+    for (const m of text.matchAll(/<Th(?:\s+context="([^"]+)")?(?:\s+className=\{[^}]*\})?>([^<{}]+)<\/Th>/g)) out.push({ f, label: m[2], context: m[1] })
+    // A tile's title is drawn with its (i) under context "tile" (Tiles.tsx), so every literal title needs an entry too.
+    for (const m of text.matchAll(/<Tile\b[^>]*?\btitle="([^"]+)"/g)) out.push({ f, label: m[1], context: 'tile' })
     for (const m of text.matchAll(/<(?:Tip|Labelled|Th)\b([^>]*?)\blabel="([^"]+)"([^>]*)>/g)) {
       const context = /context="([^"]+)"/.exec(m[1] + m[3])?.[1]
       out.push({ f, label: m[2], context })
@@ -61,5 +63,21 @@ describe('the (i) on everything', () => {
       expect(help.text.trim().length, key).toBeGreaterThanOrEqual(25)
       expect(help.text.trim(), key).toMatch(/[.:?”)]$/)
     }
+  })
+
+  it('says a read-only connection cannot replay (the recovery gate denies Replay and Redrive without Send)', () => {
+    const text = helpFor('Permissions')!.text
+    expect(text).toMatch(/Read only:[^.]*cannot replay/i)
+    expect(text).not.toMatch(/Read only:[^.]*\bcan (look and )?replay/i)
+    expect(text).toMatch(/setting you chose|declared/i)
+  })
+
+  it('does not promise that Read + Send alone allows every action (component capability and the gate still decide)', () => {
+    const text = helpFor('Permissions')!.text
+    const readSend = /Read \+ Send:([^]*)$/.exec(text)?.[1] ?? ''
+    expect(readSend, 'Permissions help must explain Read + Send').not.toBe('')
+    expect(readSend).toMatch(/only where[^.]*component offers/i)
+    expect(readSend).toMatch(/safety checks/i)
+    expect(readSend).not.toMatch(/\bcan (also )?replay, redrive and send when you ask/i)
   })
 })

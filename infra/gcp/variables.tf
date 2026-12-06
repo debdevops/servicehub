@@ -27,7 +27,7 @@ variable "name" {
 variable "servicehub_version" {
   description = "The ServiceHub release to run. Never \"latest\"."
   type        = string
-  default     = "5.0.0"
+  default     = "5.0.1"
 }
 
 variable "image" {

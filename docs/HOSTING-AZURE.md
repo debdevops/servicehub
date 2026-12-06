@@ -50,7 +50,7 @@ either way; Option B pastes them into the portal's **Run command** box instead o
 |---|---|---|
 | Region | The same region as the Service Bus namespaces you will watch | Lower latency, simpler firewalling |
 | VM size | `Standard_B2s` (2 vCPU, 4 GB) | Comfortable for one team |
-| Image tag | `latest` while you evaluate, then a pinned release such as `5.0.0` | `latest` moves; production should pin ([§9](#9-upgrade-and-roll-back)) |
+| Image tag | `latest` while you evaluate, then a pinned release such as `5.0.1` | `latest` moves; production should pin ([§9](#9-upgrade-and-roll-back)) |
 | Who may tunnel in | A named list of engineers | Everyone who can SSH in is an Administrator of ServiceHub |
 
 ---
@@ -236,7 +236,7 @@ sudo tee compose.yaml >/dev/null <<'EOF'
 name: servicehub
 services:
   servicehub:
-    image: ghcr.io/debdevops/servicehub:latest        # pin a release for production, e.g. :5.0.0
+    image: ghcr.io/debdevops/servicehub:latest        # pin a release for production, e.g. :5.0.1
     container_name: servicehub
     restart: unless-stopped
     ports:
@@ -290,7 +290,7 @@ cat > compose.yaml <<'EOF'
 name: servicehub
 services:
   servicehub:
-    image: ghcr.io/debdevops/servicehub:latest        # pin a release for production, e.g. :5.0.0
+    image: ghcr.io/debdevops/servicehub:latest        # pin a release for production, e.g. :5.0.1
     container_name: servicehub
     restart: unless-stopped
     ports:
@@ -457,7 +457,7 @@ curl -X POST http://localhost:8080/api/v1/admin/backup -H "X-ServiceHub-Intent: 
 
 # 3. Pull and restart on the new image
 cd /opt/servicehub
-sudo sed -i 's#servicehub:[^ ]*#servicehub:5.0.0#' compose.yaml        # or keep :latest and just pull
+sudo sed -i 's#servicehub:[^ ]*#servicehub:5.0.1#' compose.yaml        # or keep :latest and just pull
 sudo docker compose pull
 sudo docker compose up -d
 
@@ -495,11 +495,11 @@ If the VM cannot reach `ghcr.io`, copy the image through a machine that can, int
 
 ```bash
 ACR=<your-registry-name>
-az acr import --name "$ACR" --source ghcr.io/debdevops/servicehub:5.0.0 --image servicehub:5.0.0
+az acr import --name "$ACR" --source ghcr.io/debdevops/servicehub:5.0.1 --image servicehub:5.0.1
 ```
 
 Then give the VM pull access (`az vm identity assign` plus the **AcrPull** role on the registry, and `az acr login` on the VM, or a registry token) and change the `image:` line in `compose.yaml` to
-`<your-registry-name>.azurecr.io/servicehub:5.0.0`. Everything else is the same. For private networking to Service Bus, use a private endpoint ([§6](#6-connect-service-bus)).
+`<your-registry-name>.azurecr.io/servicehub:5.0.1`. Everything else is the same. For private networking to Service Bus, use a private endpoint ([§6](#6-connect-service-bus)).
 
 ---
 
@@ -532,7 +532,7 @@ Tick these before you call it done:
 | `ssh` times out | Your public address changed | Re-run the `az network nsg rule update` command in §2 |
 | A namespace says "unreachable" | The namespace firewall blocks the VM, or the string is wrong | Allow the VM's public IP in the namespace's Networking page; re-paste the connection string |
 | Page says `400 This address is not one ServiceHub answers to` | You browsed by a name other than `localhost`, `127.0.0.1` or `[::1]` | Use the tunnel and `http://localhost:8080`, or set `AllowedHosts` as in §7 |
-| `The database … is not a database ServiceHub 5.0.0 can open` | The volume holds a database that cannot be upgraded | Use a fresh volume name in `compose.yaml` |
+| `The database … is not a database ServiceHub 5.0.1 can open` | The volume holds a database that cannot be upgraded | Use a fresh volume name in `compose.yaml` |
 | Disk filling up | Logs, backups, or both | Logs are capped by the compose file; lower `Backup__RetentionCount` or move old backups off the VM |
 
 Still stuck? [Open an issue](https://github.com/debdevops/servicehub/issues/new/choose) with the last 50 lines of `sudo docker compose logs` (remove anything sensitive first).

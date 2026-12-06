@@ -209,7 +209,7 @@ function OnDemandPlaces({ c, detail }: { c: OnDemandRow; detail: (place?: string
       <table className="w-full" aria-label={`Places in ${c.connectionName} ${c.componentName}`}>
         <thead>
           <tr>
-            <Th className={th}>Places ({source.data.places.length})</Th>
+            <Th className={th} label="Places">Places ({source.data.places.length})</Th>
             <Th className={th}>Type</Th>
             {hasDetail && <Th className={th}>Details</Th>}
             <ThHidden><span className="sr-only">View</span></ThHidden>

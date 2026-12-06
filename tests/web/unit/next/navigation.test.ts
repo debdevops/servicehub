@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   componentTabs, NEXT_ROOT, nextEntriesIn, nextEntry, nextHref, nextNavigation, nextPages, nextProgress, scopeSegment,
 } from '@/next/nav/navigation'
-import { legacyTarget, nextRoute } from '@/next/router'
+import { legacyTarget } from '@/next/nav/legacyTarget'
+import { nextRoute } from '@/next/router'
 import { routes } from '@/router'
 
 /**

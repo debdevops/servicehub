@@ -89,6 +89,44 @@ public sealed class PendingWorkApiTests
     }
 
     [Fact]
+    public async Task An_approval_whose_rule_was_deleted_still_waits_for_a_person_and_says_the_rule_is_gone()
+    {
+        var (host, _, _) = await Held(2);
+        using var _h = host;
+        await RunAutoReplay(host);
+        long ruleId;
+        using (var scope = host.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ServiceHubDbContext>();
+            var rule = await db.AutoReplayRules.SingleAsync();
+            ruleId = rule.Id;
+            db.AutoReplayRules.Remove(rule);
+            await db.SaveChangesAsync();
+        }
+
+        var page = await Json(await host.Client.GetAsync("/api/v1/pending-work"));
+
+        page.GetProperty("total").GetInt32().Should().Be(2, "deleting a rule must not silently resolve or hide what it asked about");
+        var item = page.GetProperty("items")[0];
+        item.GetProperty("ruleId").GetInt64().Should().Be(ruleId);
+        item.GetProperty("ruleName").GetString().Should().Be($"Rule {ruleId} (deleted)");
+        item.GetProperty("ruleDeleted").GetBoolean().Should().BeTrue("a screen must be able to pick out approvals of a removed rule without parsing a name");
+    }
+
+    [Fact]
+    public async Task An_approval_whose_rule_still_exists_is_not_marked_deleted()
+    {
+        var (host, _, _) = await Held(1);
+        using var _h = host;
+        await RunAutoReplay(host);
+
+        var page = await Json(await host.Client.GetAsync("/api/v1/pending-work"));
+
+        var item = page.GetProperty("items")[0];
+        (item.TryGetProperty("ruleDeleted", out var flag) && flag.ValueKind == JsonValueKind.True).Should().BeFalse();
+    }
+
+    [Fact]
     public async Task An_approval_says_which_component_it_is_on_that_it_is_an_approval_and_its_reasons_family()
     {
         var (host, _, _) = await Held(1);

@@ -15,7 +15,7 @@ public sealed class SnapshotPathTests : IDisposable
 
     private static BackupManifest Manifest(string fileName) => new()
     {
-        BackupId = "b", CreatedAtUtc = DateTimeOffset.UtcNow, ServiceHubVersion = "5.0.0",
+        BackupId = "b", CreatedAtUtc = DateTimeOffset.UtcNow, ServiceHubVersion = "5.0.1",
         Sqlite = new BackupFileInfo { FileName = fileName, SizeBytes = 1, Sha256 = "x" },
         IntegrityCheck = "ok", EncryptionKeyFingerprint = "f", ConsistencyNote = "n",
     };

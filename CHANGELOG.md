@@ -1,5 +1,18 @@
 # ServiceHub Changelog
 
+## [5.0.1] — 2026-12-06
+
+A patch release: two missing explanations and the version numbers. No new features, no database migration.
+
+### Fixed
+
+- **Two (i) icons explained nothing.** "Cloud health" on Home and the "Permissions" column in the component table had no help text, so the (i) drew nothing. A third (the "Details" column of a component's places) and the "Places" heading had the same gap. All four now have entries in `next/content/info.ts`.
+
+### Changed
+
+- The check that every label has its (i) now also reads column headers written with a `className` and the title of every Home tile. It missed exactly these.
+- The version is 5.0.1 everywhere it is pinned: `.version`, both `package.json` files and the lock file, `CITATION.cff`, the Dockerfile and compose file, the run scripts, the Terraform defaults and examples, and the Docker, hosting and user guides. The two "not a database ServiceHub 5.0.1 can open" messages follow it.
+
 ## [5.0.0] — 2026-12-05
 
 **The layout changed.** 4.2.0 had a Simple surface (Home with tabs, panels and modals) and four read-only Advanced pages. 5.0.0 has one layout: a left menu with Home,

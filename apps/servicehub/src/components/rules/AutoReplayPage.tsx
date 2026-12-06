@@ -478,15 +478,19 @@ export function NewRule({ provider, onDone }: { provider: CloudProvider; onDone:
   const [wait, setWait] = useState(2)
   const [backOff, setBackOff] = useState(true)
 
-  const pick = (hash: string) => {
-    const s = sources.data?.find((x) => x.signatureHash === hash) ?? null
+  const choose = (s: RuleSource | null) => {
     setSource(s)
     if (s) setName(`${s.reason} in ${s.entityName}`)
   }
+  const pick = (hash: string) => choose(sources.data?.find((x) => x.signatureHash === hash) ?? null)
 
+  // A deep link (?rule=<hash>) preselects its source once, as soon as the sources load.
   useEffect(() => {
-    if (wanted && !source && sources.data) pick(wanted)
-  }, [wanted, sources.data])
+    if (!wanted || source || !sources.data) return
+    const s = sources.data.find((x) => x.signatureHash === wanted) ?? null
+    setSource(s)
+    if (s) setName(`${s.reason} in ${s.entityName}`)
+  }, [wanted, source, sources.data])
 
   const condition = source ? { provider, reason: source.reason, entityName: source.entityName, signatureHash: source.signatureHash } : null
   const test = useQuery({

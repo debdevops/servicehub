@@ -31,7 +31,7 @@ If authentication is on (README → *Deploying it for real*), add your `X-API-KE
 {
   "backupId": "20260929-164649Z",
   "createdAtUtc": "2026-09-29T16:46:49.854615+00:00",
-  "serviceHubVersion": "5.0.0+726f8fcc1b84979ce3ff244254bf12c375ac3878",
+  "serviceHubVersion": "5.0.1+726f8fcc1b84979ce3ff244254bf12c375ac3878",
   "sqlite": { "fileName": "servicehub-dlq.db", "sizeBytes": 299008, "sha256": "a3c734c2…7802cc7" },
   "integrityCheck": "ok",
   "encryptionKeyFingerprint": "sha256:e2e86eb22f771121"

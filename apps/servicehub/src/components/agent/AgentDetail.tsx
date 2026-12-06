@@ -8,7 +8,7 @@ import { formatWhen } from '../../lib/format'
 import { InfoTip } from '../ui/InfoTip'
 import { NotAllowed } from '../ui/NotAllowed'
 import { Skeleton } from '../ui/Skeleton'
-import { healthTone, healthWord } from './AgentRow'
+import { healthTone, healthWord } from './agentHealth'
 
 const kindWord = { watch: 'Watch', decide: 'Decide', act: 'Act', maintain: 'Maintain' } as const
 

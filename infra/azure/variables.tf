@@ -22,7 +22,7 @@ variable "name" {
 variable "servicehub_version" {
   description = "The ServiceHub release to run. Never \"latest\"."
   type        = string
-  default     = "5.0.0"
+  default     = "5.0.1"
 }
 
 variable "image" {
@@ -59,7 +59,7 @@ variable "allowed_ssh_cidr" {
 }
 
 variable "messaging_resources" {
-  description = "Resource IDs of the Service Bus namespaces ServiceHub will watch. Recorded as a tag only: ServiceHub 5.0.0 connects to Azure with a connection string you paste in the app, not with this VM's identity (see README)."
+  description = "Resource IDs of the Service Bus namespaces ServiceHub will watch. Recorded as a tag only: ServiceHub 5.0.1 connects to Azure with a connection string you paste in the app, not with this VM's identity (see README)."
   type        = list(string)
   default     = []
 }
